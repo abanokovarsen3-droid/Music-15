@@ -62,7 +62,7 @@
       <!-- home: Настройки -->
       <div class="m-slot" data-m="home">
         <button type="button" class="lg-group-btn" id="btnHomeSettings" aria-label="Настройки" style="width:48px;height:48px;">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3.2"/>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.09a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
           </svg>
@@ -72,7 +72,7 @@
       <!-- library: Перемешать + Добавить -->
       <div class="m-slot m-slot-pair" data-m="library">
         <button type="button" class="lg-group-btn" id="shuffleAllBtn" aria-label="Перемешать всё">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>
         </button>
         <span class="lg-sep" aria-hidden="true"></span>
         <button type="button" class="lg-group-btn" id="openAddFromLib" aria-label="Добавить музыку">
@@ -87,7 +87,7 @@
         </button>
         <span class="lg-sep lg-sep-add" aria-hidden="true"></span>
         <button type="button" class="lg-group-btn" id="libSubFilterBtn" aria-label="Фильтр">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.0" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg>
         </button>
         <span class="lg-sep lg-sep-more" aria-hidden="true" style="display:none"></span>
         <button type="button" class="lg-group-btn" id="libSubMoreInline" aria-label="Ещё" style="display:none">
@@ -110,7 +110,6 @@
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
 
 <main class="app-shell">
   <!-- VIEW 1: Главная -->
@@ -143,7 +142,7 @@
           <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
         </button>
         <button class="lib-card" data-lib="favorites">
-          <span class="lib-ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.2c-.3 0-.6-.1-.85-.3C6.8 16.5 3.6 13.5 3.6 9.8 3.6 6.8 5.9 4.5 8.7 4.5c1.6 0 2.9.8 3.3 1.9.4-1.1 1.7-1.9 3.3-1.9 2.8 0 5.1 2.3 5.1 5.3 0 3.7-3.2 6.7-7.55 10.1-.25.2-.55.3-.85.3Z"/></svg></span>
+          <span class="lib-ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.6l-1.45-1.32C5.4 14.66 2 11.58 2 7.8 2 4.72 4.42 2.3 7.5 2.3c1.74 0 3.41.81 4.5 2.09A5.99 5.99 0 0116.5 2.3C19.58 2.3 22 4.72 22 7.8c0 3.78-3.4 6.86-8.55 11.49L12 20.6z"/></svg></span>
           <span class="lib-name">Любимая музыка</span>
           <span class="lib-count" id="cntFavorites">0</span>
           <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
@@ -302,7 +301,6 @@
     </button>
   </div>
 
-  <div class="ps-toast" id="psToast" role="status" aria-live="polite"></div>
 
   <div class="ps-footer">
     <button type="button" class="ps-ctrl is-muted" id="psShuffleBtn" aria-label="Перемешать">
@@ -1020,6 +1018,12 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
       return !!(a && !a.paused && !a.ended);
     }
 
+    function isUserEditing() {
+      var el = document.activeElement;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return true;
+      return !!document.querySelector('.pl-modal-overlay.open, .settings-sheet.open, .sub-sheet.open, .add-music-sheet.open');
+    }
+
     function showUpdateBanner() {
       if (document.getElementById('swUpdateBanner')) return;
       var bar = document.createElement('div');
@@ -1047,7 +1051,7 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
         return;
       }
       if (reloading) return;
-      if (isAudioPlaying()) {
+      if (isAudioPlaying() || isUserEditing()) {
         showUpdateBanner();
       } else {
         reloading = true;

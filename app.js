@@ -430,37 +430,8 @@
   var api = window.LiquidGlassHQ;
   if (!api) return;
   var engine = api.theEngine();
-  var toastTimer = null;
-
-  var _toastGlassMounted = false;
-  function ensureToastGlass() {
-    if (_toastGlassMounted) return;
-    var el = document.getElementById('toast');
-    if (!el || !api || typeof api.glass !== 'function') return;
-    _toastGlassMounted = true;
-    var g = api.glass(el, {
-      radius: 'capsule',
-      material: safeGetStorage('musica_v14_glass_preset') || 'headerFrost',
-      appearance: currentTheme()
-    });
-    glassHandles.push({ handle: g, radius: 'capsule' });
-  }
-  function toast(msg) {
-    var el = document.getElementById('toast');
-    if (!el) return;
-    var txt = el.querySelector('.toast-txt');
-    if (!txt) {
-      txt = document.createElement('span');
-      txt.className = 'toast-txt';
-      el.appendChild(txt);
-    }
-    txt.textContent = msg;
-    ensureToastGlass();
-    el.classList.add('show');
-    try { if (engine && engine.invalidate) engine.invalidate(); } catch (e) {}
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 1600);
-  }
+  function ensureToastGlass() {}
+  function toast() {}
 
   function currentTheme() {
     return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
@@ -796,6 +767,25 @@
     });
   }
 
+  function safeImgSrc(src) {
+    var s = String(src || '').trim();
+    if (!s) return '';
+    if (/^(data:image\/[a-zA-Z0-9.+-]+;|blob:|https?:\/\/|\.\/|\/)/i.test(s)) {
+      return escapeHtml(s);
+    }
+    return '';
+  }
+
+  function pluralTracks(n) {
+    var num = Math.abs(parseInt(n, 10) || 0);
+    var mod100 = num % 100;
+    var mod10 = num % 10;
+    if (mod100 >= 11 && mod100 <= 14) return num + ' треков';
+    if (mod10 === 1) return num + ' трек';
+    if (mod10 >= 2 && mod10 <= 4) return num + ' трека';
+    return num + ' треков';
+  }
+
   function parseFileName(name) {
     var clean = name.replace(/\.[^.]+$/, '').replace(/_/g, ' ').trim();
     var parts = clean.split(/\s+[-–—]\s+/);
@@ -812,7 +802,7 @@
     var rows = list.map(function (tr) {
       var ch = (tr.title || '♪').charAt(0).toUpperCase();
       var artHtml = tr.cover
-        ? '<img src="' + tr.cover + '" alt="" loading="lazy" decoding="async">'
+        ? '<img src="' + safeImgSrc(tr.cover) + '" alt="" loading="lazy" decoding="async">'
         : escapeHtml(ch);
       return (
         '<div class="track-row ' + (tr.id === currentTrackId ? 'is-playing' : '') + '" data-tid="' + escapeHtml(tr.id) + '">' +
@@ -822,7 +812,7 @@
             '<div class="track-artist">' + escapeHtml(tr.artist) + '</div>' +
           '</div>' +
           '<button type="button" class="fav-btn ' + (tr.fav ? 'is-fav' : '') + '" data-fav="' + escapeHtml(tr.id) + '" aria-label="Любимое">' +
-            '<svg viewBox="0 0 24 24" fill="' + (tr.fav ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2"><path d="M12 20.2c-.3 0-.6-.1-.85-.3C6.8 16.5 3.6 13.5 3.6 9.8 3.6 6.8 5.9 4.5 8.7 4.5c1.6 0 2.9.8 3.3 1.9.4-1.1 1.7-1.9 3.3-1.9 2.8 0 5.1 2.3 5.1 5.3 0 3.7-3.2 6.7-7.55 10.1-.25.2-.55.3-.85.3Z"/></svg>' +
+            '<svg viewBox="0 0 24 24" fill="' + (tr.fav ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2"><path d="M12 20.6l-1.45-1.32C5.4 14.66 2 11.58 2 7.8 2 4.72 4.42 2.3 7.5 2.3c1.74 0 3.41.81 4.5 2.09A5.99 5.99 0 0116.5 2.3C19.58 2.3 22 4.72 22 7.8c0 3.78-3.4 6.86-8.55 11.49L12 20.6z"/></svg>' +
           '</button>' +
           '<button type="button" class="track-more-btn" data-ctx-id="' + escapeHtml(tr.id) + '" aria-label="Ещё">' +
             '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5.5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18.5" cy="12" r="1.8"/></svg>' +
@@ -868,7 +858,7 @@
       var mpCov = document.getElementById('mpCover');
       if (mpCov) {
         if (tr.cover) {
-          mpCov.innerHTML = '<img src="' + escapeHtml(tr.cover) + '" alt="" decoding="async" style="width:100%;height:100%;object-fit:cover;border-radius:7px;display:block">';
+          mpCov.innerHTML = '<img src="' + safeImgSrc(tr.cover) + '" alt="" decoding="async" style="width:100%;height:100%;object-fit:cover;border-radius:7px;display:block">';
         } else {
           mpCov.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3v11.5a3.5 3.5 0 11-2-3.16V6.8l-8 1.6v8.1a3.5 3.5 0 11-2-3.16V6.2c0-.72.5-1.35 1.2-1.5l9.5-1.9A1.2 1.2 0 0119 3z"/></svg>';
         }
@@ -885,7 +875,7 @@
     var _colCov = document.getElementById('colCover');
     if (_colCov && tr) {
       _colCov.innerHTML = tr.cover
-        ? '<img src="' + escapeHtml(tr.cover) + '" alt="" decoding="async" style="width:100%;height:100%;object-fit:cover;border-radius:7px;display:block">'
+        ? '<img src="' + safeImgSrc(tr.cover) + '" alt="" decoding="async" style="width:100%;height:100%;object-fit:cover;border-radius:7px;display:block">'
         : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3v11.5a3.5 3.5 0 11-2-3.16V6.8l-8 1.6v8.1a3.5 3.5 0 11-2-3.16V6.2c0-.72.5-1.35 1.2-1.5l9.5-1.9A1.2 1.2 0 0119 3z"/></svg>';
     }
     if (!shouldShow && typeof setMiniPlayerCollapsed === 'function') setMiniPlayerCollapsed(false);
@@ -1018,7 +1008,6 @@
   var psRepeatBtn = document.getElementById('psRepeatBtn');
   var psSpeedBtn = document.getElementById('psSpeedBtn');
   var psQueueBtn = document.getElementById('psQueueBtn');
-  var psToastEl = document.getElementById('psToast');
 
   var subSheetBackdrop = document.getElementById('subSheetBackdrop');
   var trackActionsSheet = document.getElementById('trackActionsSheet');
@@ -1036,7 +1025,6 @@
   var sleepMode = 'off';
   var editingTrackId = null;
   var editingCoverDraft = undefined; // undefined=unchanged, null=removed, string=dataURL
-  var _psToastTimer = 0;
 
   var eqSheet = document.getElementById('eqSheet');
   var lyricsSheet = document.getElementById('lyricsSheet');
@@ -1213,13 +1201,7 @@
     if (el && el.parentNode !== document.body) document.body.appendChild(el);
   });
 
-  function showPlayerToast(msg) {
-    if (!psToastEl) { toast(msg); return; }
-    psToastEl.textContent = msg;
-    psToastEl.classList.add('show');
-    clearTimeout(_psToastTimer);
-    _psToastTimer = setTimeout(function () { psToastEl.classList.remove('show'); }, 1700);
-  }
+  function showPlayerToast() {}
 
   function fmtTime(sec) {
     sec = Math.max(0, Math.floor(sec || 0));
@@ -1329,7 +1311,7 @@
     }
     qList.innerHTML = state.tracks.map(function (t) {
       var cov = t.cover
-        ? '<img src="' + t.cover + '" alt="" loading="lazy" decoding="async">'
+        ? '<img src="' + safeImgSrc(t.cover) + '" alt="" loading="lazy" decoding="async">'
         : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3v11.5a3.5 3.5 0 11-2-3.16V6.8l-8 1.6v8.1a3.5 3.5 0 11-2-3.16V6.2c0-.72.5-1.35 1.2-1.5l9.5-1.9A1.2 1.2 0 0119 3z"/></svg>';
       return '<div class="q-item' + (t.id === currentTrackId ? ' active' : '') + '" draggable="true" data-qid="' + escapeHtml(t.id) + '">'
         + '<span class="q-drag-handle" aria-label="Перетащить" title="Перетащить"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 9h14M5 15h14"/></svg></span>'
@@ -1451,7 +1433,7 @@
   function renderEditCoverPreview(src) {
     var box = document.getElementById('edCoverPreview');
     if (!box) return;
-    if (src) box.innerHTML = '<img src="' + src + '" alt="" decoding="async">';
+    if (src) box.innerHTML = '<img src="' + safeImgSrc(src) + '" alt="" decoding="async">';
     else box.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3v11.5a3.5 3.5 0 11-2-3.16V6.8l-8 1.6v8.1a3.5 3.5 0 11-2-3.16V6.2c0-.72.5-1.35 1.2-1.5l9.5-1.9A1.2 1.2 0 0119 3z"/></svg>';
   }
 
@@ -2242,7 +2224,7 @@
         '<div class="home-hero-track" id="homeHeroTrack">' +
           heroList.map(function (t) {
             var pCount = parseInt(safeGetStorage('musica_v14_plays') || '1', 10) || 1;
-            var heroCov = t.cover ? '<img src="' + t.cover + '" alt="" loading="lazy" decoding="async">' : discSvg;
+            var heroCov = t.cover ? '<img src="' + safeImgSrc(t.cover) + '" alt="" loading="lazy" decoding="async">' : discSvg;
             return '<div class="home-hero-card" data-play-id="' + t.id + '">' +
               '<span class="home-vinyl">' + heroCov + '</span>' +
               '<div class="home-hero-meta">' +
@@ -2264,14 +2246,14 @@
         '<div class="home-novinki-head"><h2>Новинки</h2><button type="button" class="home-all-btn" id="homeAllBtn">Все</button></div>' +
         '<div class="home-novinki-list">' +
           ordered.slice(0, 6).map(function (t) {
-            var rowCov = t.cover ? '<img src="' + t.cover + '" alt="" loading="lazy" decoding="async">' : discSvg;
+            var rowCov = t.cover ? '<img src="' + safeImgSrc(t.cover) + '" alt="" loading="lazy" decoding="async">' : discSvg;
             return '<div class="home-n-row" data-play-id="' + t.id + '">' +
               '<span class="home-vinyl">' + rowCov + '</span>' +
               '<div class="home-n-meta">' +
                 '<div class="home-n-title">' + escapeHtml(t.title) + '</div>' +
                 '<div class="home-n-artist">' + escapeHtml(t.artist) + '</div>' +
               '</div>' +
-              (t.fav ? '<button type="button" class="home-fav-badge" data-toggle-fav="' + t.id + '" aria-label="Убрать из избранного"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.2c-.3 0-.6-.1-.85-.3C6.8 16.5 3.6 13.5 3.6 9.8 3.6 6.8 5.9 4.5 8.7 4.5c1.6 0 2.9.8 3.3 1.9.4-1.1 1.7-1.9 3.3-1.9 2.8 0 5.1 2.3 5.1 5.3 0 3.7-3.2 6.7-7.55 10.1-.25.2-.55.3-.85.3Z"/></svg></button>' : '') +
+              (t.fav ? '<button type="button" class="home-fav-badge" data-toggle-fav="' + t.id + '" aria-label="Убрать из избранного"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.6l-1.45-1.32C5.4 14.66 2 11.58 2 7.8 2 4.72 4.42 2.3 7.5 2.3c1.74 0 3.41.81 4.5 2.09A5.99 5.99 0 0116.5 2.3C19.58 2.3 22 4.72 22 7.8c0 3.78-3.4 6.86-8.55 11.49L12 20.6z"/></svg></button>' : '') +
               '<button type="button" class="home-n-more" data-fav-id="' + t.id + '" aria-label="Ещё">' + moreSvg + '</button>' +
             '</div>';
           }).join('') +
@@ -2464,13 +2446,13 @@
           body.innerHTML = '<div class="pl-list-view">' + plList.map(function (pl) {
             var ids = Array.isArray(pl.tracks) ? pl.tracks : [];
             var firstTr = ids.length ? state.tracks.find(function (t) { return t.id === ids[0]; }) : null;
-            var thumb = (firstTr && firstTr.cover) ? '<img src="' + firstTr.cover + '" alt="" loading="lazy" decoding="async">' : noteIcon;
+            var thumb = (firstTr && firstTr.cover) ? '<img src="' + safeImgSrc(firstTr.cover) + '" alt="" loading="lazy" decoding="async">' : noteIcon;
             var cnt = ids.length;
             return '<button type="button" class="pl-list-row" data-pl-id="' + escapeHtml(pl.id) + '">' +
               '<div class="pl-list-thumb">' + thumb + '</div>' +
               '<div class="pl-list-meta">' +
                 '<div class="pl-list-title">' + escapeHtml(pl.name) + '</div>' +
-                '<div class="pl-list-sub">' + cnt + (cnt === 1 ? ' трек' : (cnt >= 2 && cnt <= 4 ? ' трека' : ' треков')) + '</div>' +
+                '<div class="pl-list-sub">' + pluralTracks(cnt) + '</div>' +
               '</div>' + chev +
             '</button>';
           }).join('') + '</div>';
@@ -2484,7 +2466,7 @@
             var cL = covers[1], cC = covers[0], cR = covers[2];
             var peek = function (tr, cls) {
               if (!tr) return '';
-              var inner = tr.cover ? '<img src="' + tr.cover + '" alt="" loading="lazy" decoding="async">' : noteIcon;
+              var inner = tr.cover ? '<img src="' + safeImgSrc(tr.cover) + '" alt="" loading="lazy" decoding="async">' : noteIcon;
               return '<div class="gf-peek-card ' + cls + '">' + inner + '</div>';
             };
             var hasPeek = covers.length > 0;
@@ -2506,7 +2488,7 @@
                 '<div class="gf-front">' +
                   '<div class="gf-front-glow"></div>' +
                   '<div class="gf-title">' + escapeHtml(pl.name) + '</div>' +
-                  '<div class="gf-count">' + cnt + (cnt === 1 ? ' трек' : (cnt >= 2 && cnt <= 4 ? ' трека' : ' треков')) + '</div>' +
+                  '<div class="gf-count">' + pluralTracks(cnt) + '</div>' +
                 '</div>' +
               '</div>' +
             '</button>';
@@ -3819,10 +3801,8 @@
       _sBlur.style.opacity = Math.max(0, Math.min(1, _sBody.scrollTop / 42)).toFixed(3);
     }
     var _needFirstWarm = !_settingsControlsWarmed;
-    relayoutSettingsSeg(false);
-    if (engine && typeof engine.drive === 'function' && settingsSheet) {
-      var _stopSet = engine.drive(settingsSheet);
-      setTimeout(function () { if (_stopSet) _stopSet(); }, 360);
+    if (_needFirstWarm || _segLastW === 0) {
+      relayoutSettingsSeg(false);
     }
     if (_needFirstWarm) {
       try { if (engine && engine.invalidate) engine.invalidate(); } catch (e) {}
@@ -3852,9 +3832,7 @@
     if (_bgDockC) _bgDockC.removeAttribute('data-lg-ignore');
     settingsBackdrop.classList.remove('open');
     settingsSheet.classList.remove('open');
-    setTimeout(function () {
-      try { if (engine && engine.invalidate) engine.invalidate(); } catch (e) {}
-    }, 280);
+    /* Keep WebGL2 surfaces warm without forcing full sheet canvas blink on close */
   }
 
   // Replace toast stub on gear button with real Settings sheet open
@@ -4142,7 +4120,7 @@
     ctxTrackId = tid;
     var art = document.getElementById('ctxArt');
     art.innerHTML = tr.cover
-      ? '<img src="' + escapeHtml(tr.cover) + '" alt="" decoding="async">'
+      ? '<img src="' + safeImgSrc(tr.cover) + '" alt="" decoding="async">'
       : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3v11.5a3.5 3.5 0 11-2-3.16V6.8l-8 1.6v8.1a3.5 3.5 0 11-2-3.16V6.2c0-.72.5-1.35 1.2-1.5l9.5-1.9A1.2 1.2 0 0119 3z"/></svg>';
     document.getElementById('ctxTitle').textContent = tr.title || 'Без названия';
     document.getElementById('ctxSub').textContent = (tr.artist || 'Неизвестен') + (tr.album ? ' · ' + tr.album : '');

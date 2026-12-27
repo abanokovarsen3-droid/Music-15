@@ -1,11 +1,14 @@
 :root {
-    --accent: #ff375f;
+    --accent: #fa2d48;
     --bg: #000000;
     --fg: #ffffff;
     --muted: rgba(235,235,245,0.62);
     --card-bg: rgba(28,28,32,0.52);
     --card-border: rgba(255,255,255,0.08);
     --sep: rgba(255,255,255,0.14);
+    --border: rgba(255,255,255,0.14);
+    --chip: rgba(255,255,255,0.08);
+    --pl-glow: rgba(250,45,72,0.38);
   }
   html[data-theme="dark"] {
     color-scheme: dark;
@@ -18,6 +21,9 @@
     --card-bg: rgba(255,255,255,0.68);
     --card-border: rgba(0,0,0,0.06);
     --sep: rgba(0,0,0,0.12);
+    --border: rgba(0,0,0,0.12);
+    --chip: rgba(0,0,0,0.06);
+    --pl-glow: rgba(250,45,72,0.28);
   }
   html[data-bg="cards"] .bg-cards { display: grid; }
   .bg-cards {
@@ -591,57 +597,6 @@
   #tabBar > [data-lg-tabs="tinted"] .tabbtn {
     color: var(--accent);
     font-weight: 600;
-  }
-
-  /* Feedback toast positioned above tab bar so it never blocks the toolbar */
-  .toast {
-    position: fixed;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 96px);
-    left: 50%;
-    transform: translate3d(-50%, 14px, 0) scale(0.88);
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    max-width: min(calc(100% - 40px), 320px);
-    padding: 9px 16px;
-    border-radius: 999px;
-    background: transparent;
-    border: 0;
-    box-shadow: none;
-    color: #fff;
-    font-size: 13.5px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    white-space: nowrap;
-    overflow: visible;
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    z-index: 280;
-    transition:
-      opacity 200ms cubic-bezier(0.32, 0.72, 0, 1),
-      transform 320ms cubic-bezier(0.22, 1.22, 0.36, 1),
-      visibility 0s linear 200ms;
-  }
-  .toast .toast-txt {
-    position: relative;
-    z-index: 4;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 280px;
-  }
-  html[data-theme="light"] .toast {
-    background: transparent;
-    color: #111113;
-  }
-  .toast.show {
-    opacity: 1;
-    visibility: visible;
-    transform: translate3d(-50%, 0, 0) scale(1);
-    transition:
-      opacity 200ms cubic-bezier(0.32, 0.72, 0, 1),
-      transform 320ms cubic-bezier(0.22, 1.22, 0.36, 1),
-      visibility 0s linear 0s;
   }
 
   /* ---- iOS 26 / Swiftgram persistent header button morph ---- */
@@ -2213,31 +2168,6 @@
     pointer-events: auto;
     touch-action: manipulation;
   }
-  /* Inline player toast above 5-icon footer */
-  .ps-toast {
-    position: absolute;
-    left: 50%;
-    bottom: calc(max(22px, env(safe-area-inset-bottom)) + 68px);
-    transform: translate(-50%, 8px);
-    background: rgba(28,28,32,0.88);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    color: #fff;
-    font-size: 13px;
-    font-weight: 600;
-    padding: 8px 16px;
-    border-radius: 999px;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 180ms ease, transform 200ms ease;
-    white-space: nowrap;
-    z-index: 6;
-  }
-  .ps-toast.show {
-    opacity: 1;
-    transform: translate(-50%, 0);
-  }
-
   /* Nested player sub-sheets: Actions (•••), Queue, Edit (matches Settings #181819 / #252527 borderless style) */
   .sub-sheet-backdrop {
     position: fixed;
@@ -2988,7 +2918,7 @@
     pointer-events: none;
   }
   .col-circle.is-accent > svg {
-    color: var(--accent, #ff375f);
+    color: var(--accent);
   }
   .col-mini {
     position: relative;
@@ -3019,7 +2949,7 @@
   }
 /* ===== Style Block 2 ===== */
 :root {
-    --m-accent: #fa2d48;
+    --m-accent: var(--accent);
   }
   html, body {
     margin: 0;
@@ -4747,7 +4677,7 @@ html[data-theme="light"] .tc-preview {
 }
 .tc-line {
   height: 4px;
-  border-radius: 99px;
+  border-radius: 999px;
   width: 74%;
 }
 .tc-line.s { width: 50%; opacity: 0.55; }
@@ -4756,7 +4686,7 @@ html[data-theme="light"] .tc-preview {
 .tc-bar {
   width: 78%;
   height: 3px;
-  border-radius: 99px;
+  border-radius: 999px;
   margin-top: auto;
   overflow: hidden;
 }
@@ -4766,7 +4696,7 @@ html[data-theme="light"] .tc-preview {
   display: block;
   width: 58%;
   height: 100%;
-  border-radius: 99px;
+  border-radius: 999px;
   background: var(--m-accent, #fa2d48);
 }
 .tc-play {
@@ -4863,17 +4793,23 @@ body.settings-open #navHeader {
   left: 0;
   right: 0;
   z-index: 20;
-  display: flex;
+  display: grid;
+  grid-template-columns: 48px 1fr 48px;
   align-items: center;
-  justify-content: space-between;
-  padding: 14px 18px 10px;
+  padding: 14px 16px 10px;
   margin: 0;
   pointer-events: none;
 }
 #settingsSheet .settings-head h2 {
+  grid-column: 2;
+  grid-row: 1;
+  text-align: center;
   pointer-events: none;
 }
 #settingsSheet .settings-close {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
   pointer-events: auto;
 }
 #settingsSheet .settings-body {
@@ -5180,7 +5116,7 @@ html[data-lg-held] body {
   padding: 0;
   margin: 0;
   background: transparent;
-  color: var(--text, #fff);
+  color: var(--fg);
   font-size: 16px;
   font-family: inherit;
   outline: none;
@@ -5219,7 +5155,7 @@ html[data-theme="light"] .pl-picker-search::placeholder {
   background: rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  color: var(--text, #fff);
+  color: var(--fg);
   height: 36px;
   padding: 0 14px;
   border-radius: 999px;
@@ -5276,7 +5212,7 @@ html[data-theme="light"] .pl-act-btn.danger {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  color: var(--text, #fff);
+  color: var(--fg);
   font-family: inherit;
   text-align: left;
   cursor: pointer;
@@ -5558,7 +5494,7 @@ html[data-theme="light"] .gf-count { color: rgba(60, 60, 67, 0.68); }
   border-radius: 16px;
   border: 0.5px solid rgba(255, 255, 255, 0.08);
   background: rgba(255, 255, 255, 0.05);
-  color: var(--text, #fff);
+  color: var(--fg);
   text-align: left;
   font-family: inherit;
   cursor: pointer;
@@ -5723,7 +5659,7 @@ html[data-theme="light"] .pl-modal-overlay {
   font-size: 18px;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: var(--text, #fff);
+  color: var(--fg);
   text-align: center;
   margin-bottom: 6px;
 }
@@ -5744,7 +5680,7 @@ html[data-theme="light"] .pl-modal-overlay {
   -webkit-appearance: none;
   appearance: none;
   box-shadow: none !important;
-  color: var(--text, #fff);
+  color: var(--fg);
   font-size: 16px;
   font-family: inherit;
   outline: none;
@@ -5794,7 +5730,7 @@ html[data-theme="light"] .pl-modal-input:focus {
 .pl-modal-btn:active { transform: scale(0.96); }
 .pl-modal-btn.cancel {
   background: transparent;
-  color: var(--text, #fff);
+  color: var(--fg);
 }
 .pl-modal-btn.primary {
   background: color-mix(in srgb, var(--accent, #fa2d48) 72%, transparent);
@@ -5886,7 +5822,7 @@ html[data-theme="light"] .lg-pop-sep {
   padding: 11px 16px;
   border: 0;
   background: transparent;
-  color: var(--text, #f5f5f7);
+  color: var(--fg);
   font-size: 15px;
   font-weight: 500;
   font-family: inherit;
@@ -6246,12 +6182,6 @@ html.is-booting .view.active {
 .app-shell {
   transition: opacity 100ms ease-out;
 }
-.tabbar-dock {
-  transition: transform 400ms cubic-bezier(0.20, 1.16, 0.32, 1) 30ms, opacity 160ms ease-out;
-}
-.miniplayer-dock {
-  transition: transform 430ms cubic-bezier(0.20, 1.20, 0.32, 1) 65ms, opacity 160ms ease-out;
-}
 
 /* === Settings uniform press glow & full-row select hit area === */
 .settings-row-action,
@@ -6369,6 +6299,10 @@ html[data-theme="light"] .sw-update-banner {
   border-color: rgba(0, 0, 0, 0.1);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
 }
+.sw-update-text {
+  line-height: 1.2;
+  flex: 0 1 auto;
+}
 .sw-update-btn {
   border: 0;
   border-radius: 999px;
@@ -6423,15 +6357,17 @@ html[data-theme="light"] .sw-update-banner {
 
 /* === MUSICA v16.14: Unified Header, Anti-Flicker & Cleanup === */
 
-/* 1. Centered compact mini title in blur bar on scroll-up */
+/* 1. Collision-free compact mini title inside #navHeader (respects asymmetric left/right controls) */
 #navHeader .nav-compact-title {
   position: absolute !important;
-  left: 50% !important;
-  right: auto !important;
+  left: 76px !important;
+  right: 76px !important;
   top: calc(max(12px, env(safe-area-inset-top)) + 24px) !important;
-  transform: translate3d(-50%, -36%, 0) !important;
+  transform: translate3d(0, -36%, 0) !important;
   text-align: center !important;
-  max-width: calc(100vw - 176px) !important;
+  max-width: none !important;
+  margin: 0 !important;
+  line-height: 1.2 !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
   white-space: nowrap !important;
@@ -6443,8 +6379,26 @@ html[data-theme="light"] .sw-update-banner {
 }
 #navHeader.is-scrolled .nav-compact-title {
   opacity: 1 !important;
-  transform: translate3d(-50%, -50%, 0) !important;
+  transform: translate3d(0, -50%, 0) !important;
   filter: blur(0px) !important;
+}
+/* library: right pill is 96px + 16px margin = 112px -> safe zone ends at right: 124px */
+#navHeader[data-hdr="library"] .nav-compact-title {
+  left: 20px !important;
+  right: 124px !important;
+  text-align: left !important;
+}
+/* libSub (Плейлисты, Избранное, etc.): left orb 64px, right pill+orb 170px -> safe slot 74px..right:180px */
+#navHeader[data-hdr="libSub"] .nav-compact-title {
+  left: 74px !important;
+  right: 180px !important;
+  text-align: left !important;
+}
+/* searchSub: left orb 64px, right empty -> symmetric center */
+#navHeader[data-hdr="searchSub"] .nav-compact-title {
+  left: 74px !important;
+  right: 74px !important;
+  text-align: center !important;
 }
 
 /* 2. Bulletproof fixed large title inside #navHeader (no iOS pull-down drift or double-shift) */
@@ -6541,10 +6495,37 @@ body:not(.settings-open) #navHeader[data-hdr="search"] #morphRightMain {
   pointer-events: none !important;
 }
 
-/* 6. Settings SegmentedControl track — no extra GPU transform trap so resting pill backdrop-filter never blanks on sheet open */
+/* 6. Settings SegmentedControl stability — eliminates WebKit backdrop-filter flicker on open/close/scroll while preserving lifted WebGL2 lens */
 #segGlassSettings {
+  position: relative;
   overflow: visible;
+  isolation: isolate;
+  -webkit-transform: translateZ(0);
+  transform: translateZ(0);
+  contain: layout style;
 }
 #segGlassSettings > [data-lg-segment] {
   z-index: 4 !important;
+}
+#segGlassSettings > [data-lg-pill] {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+html[data-theme="dark"] #segGlassSettings:not([data-lg-lifted]) > [data-lg-pill] {
+  background: rgba(24, 24, 28, 0.82) !important;
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.16), 0 1px 4px rgba(0, 0, 0, 0.35) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-theme="light"] #segGlassSettings:not([data-lg-lifted]) > [data-lg-pill] {
+  background: rgba(255, 255, 255, 0.90) !important;
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.92), 0 1px 4px rgba(0, 0, 0, 0.10) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+/* Ensure #settingsSheet never re-paints closed ctx-close-orb ghost */
+#ctxOverlay:not(.open) {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
