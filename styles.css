@@ -4550,7 +4550,7 @@ html[data-theme="light"] .pl-folder-count { color: rgba(60,60,67,0.68); }
   transition: opacity 210ms ease, visibility 0s linear 0s;
 }
 .ctx-close-orb {
-  position: fixed;
+  position: absolute;
   top: max(16px, env(safe-area-inset-top));
   left: 16px;
   width: 44px;
@@ -6437,4 +6437,111 @@ html[data-theme="light"] .sw-update-banner {
   z-index: 36;
   will-change: transform, opacity;
   transform-origin: left center;
+}
+
+/* === MUSICA v16.1 Fix: Bulletproof Fixed Large Title (no iOS overscroll double-shift) === */
+.view .ios-large-title {
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transform: none !important;
+  will-change: auto !important;
+}
+#navHeader .nav-large-title {
+  position: absolute;
+  left: 16px;
+  right: 68px;
+  top: max(12px, env(safe-area-inset-top));
+  height: 48px;
+  display: flex;
+  align-items: center;
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--fg);
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  z-index: 39;
+  will-change: transform, opacity;
+  transform: translate3d(0, 0, 0);
+}
+#navHeader[data-hdr="library"] .nav-large-title {
+  right: 120px;
+}
+#navHeader .nav-large-title.is-sub {
+  top: calc(max(12px, env(safe-area-inset-top)) + 58px);
+  right: 16px;
+  height: 40px;
+  font-size: 34px;
+}
+#navHeader .nav-compact-title {
+  z-index: 42 !important;
+}
+
+/* === MUSICA v16.2: Zero-Flicker Button & Header Compositor Stability === */
+#navHeader .m-orb,
+#navHeader .m-pill,
+#navHeader .m-slot,
+#navHeader .lg-group-btn,
+.tabbar-dock,
+.miniplayer-dock {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+#navHeader .m-orb canvas,
+#navHeader .m-pill canvas,
+.tabbar-dock canvas,
+.miniplayer-dock canvas {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transition: none !important;
+}
+
+/* === MUSICA v16.5: Hard-Lock Closed Context Menu Orb & Anti-Flash on Preset Toggle === */
+.ctx-close-orb[hidden],
+.ctx-overlay:not(.open),
+.ctx-overlay:not(.open) *,
+.ctx-overlay:not(.open) .ctx-close-orb,
+.ctx-overlay:not(.open) .ctx-close-orb canvas {
+  display: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+#settingsSheet #segGlassSettings {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* === MUSICA v16.6 Fixes === */
+
+/* Original Liquid Glass pill preserved as-is */
+#segGlassSettings {
+  isolation: isolate;
+  overflow: visible;
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+}
+
+/* 2. Remove display:contents from #navHeader .nav-right/.nav-left (iOS Safari randomly drops
+      position:absolute children inside display:contents during scroll/compositing -> '+' disappears!) */
+#navHeader .nav-left,
+#navHeader .nav-right {
+  display: block !important;
+  position: static !important;
+}
+
+/* Keep '+' / gear / sort capsule locked visible with the large title on all root views */
+body:not(.settings-open) #navHeader[data-hdr="home"] #morphRightMain,
+body:not(.settings-open) #navHeader[data-hdr="library"] #morphRightMain,
+body:not(.settings-open) #navHeader[data-hdr="search"] #morphRightMain {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+body:not(.settings-open) #navHeader {
+  opacity: 1 !important;
+  visibility: visible !important;
 }

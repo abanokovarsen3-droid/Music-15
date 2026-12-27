@@ -538,6 +538,7 @@
 
   var navHeader = document.getElementById('navHeader');
   var navCompactTitle = document.getElementById('navCompactTitle');
+  var navLargeTitle = document.getElementById('navLargeTitle');
   var views = {
     home: document.getElementById('view-home'),
     library: document.getElementById('view-library'),
@@ -547,9 +548,8 @@
   var _morphRaf = 0;
   function pulseMorphGlass(durationMs) {
     cancelAnimationFrame(_morphRaf);
-    if (engine && engine.forceWalk) engine.forceWalk();
-    else if (engine && engine.invalidate) engine.invalidate();
-    if (engine && typeof engine.draw === 'function') { try { engine.draw(); } catch (e) {} }
+    if (engine && engine.invalidate) engine.invalidate();
+    if (engine && engine.wake) engine.wake();
     var t0 = performance.now();
     function tick(now) {
       if (engine && engine.wake) engine.wake();
@@ -557,8 +557,7 @@
         _morphRaf = requestAnimationFrame(tick);
       } else {
         try {
-          if (engine && engine.forceWalk) engine.forceWalk();
-          else if (engine && engine.invalidate) engine.invalidate();
+          if (engine && engine.invalidate) engine.invalidate();
         } catch (e) {}
       }
     }
@@ -589,21 +588,31 @@
   function syncHeader(headerState, compactTitle) {
     var prevHdr = navHeader.getAttribute('data-hdr');
     var fromSearchSub = (prevHdr === 'searchSub' && headerState !== 'searchSub');
+    var isSubHdr = (headerState === 'libSub' || headerState === 'searchSub');
     if (fromSearchSub) {
       navHeader.classList.add('hdr-no-anim');
       navHeader.setAttribute('data-hdr', headerState);
       navCompactTitle.textContent = compactTitle;
+      if (navLargeTitle) {
+        navLargeTitle.textContent = compactTitle;
+        navLargeTitle.classList.toggle('is-sub', isSubHdr);
+      }
       void navHeader.offsetWidth;
-      try { if (engine && engine.forceWalk) engine.forceWalk(); else if (engine && engine.invalidate) engine.invalidate(); } catch (e) {}
+      try { if (engine && engine.invalidate) engine.invalidate(); if (engine && engine.wake) engine.wake(); } catch (e) {}
       requestAnimationFrame(function () {
         requestAnimationFrame(function () {
           navHeader.classList.remove('hdr-no-anim');
+          if (typeof updateEdgeBlur === 'function') updateEdgeBlur();
         });
       });
       return;
     }
     navHeader.setAttribute('data-hdr', headerState);
     navCompactTitle.textContent = compactTitle;
+    if (navLargeTitle) {
+      navLargeTitle.textContent = compactTitle;
+      navLargeTitle.classList.toggle('is-sub', isSubHdr);
+    }
     if (typeof updateEdgeBlur === 'function') {
       requestAnimationFrame(updateEdgeBlur);
     }
@@ -655,33 +664,9 @@
     requestAnimationFrame(function () {
       window.scrollTo({ top: restoreY, behavior: 'instant' });
       if (typeof updateEdgeBlur === "function") updateEdgeBlur();
-      forceGlassNow();
+      try { if (engine && engine.invalidate) engine.invalidate(); } catch (e) {}
     });
-    requestAnimationFrame(forceGlassNow);
-    pulseMorphGlass(380);
   
-  // === iOS Safari Native App Cleanup: prevent browser zoom, loupe & UI selection ===
-  (function () {
-    function isEditableTarget(el) {
-      if (!el || !el.closest) return false;
-      var hit = el.closest('input, textarea, select, [contenteditable="true"]');
-      if (!hit) return false;
-      if (hit.tagName === 'INPUT') {
-        var t = (hit.type || 'text').toLowerCase();
-        return t === 'text' || t === 'search' || t === 'url' || t === 'email' || t === 'number' || t === 'password' || t === 'tel';
-      }
-      return true;
-    }
-    document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
-    document.addEventListener('gesturechange', function (e) { e.preventDefault(); }, { passive: false });
-    document.addEventListener('selectstart', function (e) {
-      if (!isEditableTarget(e.target)) e.preventDefault();
-    }, true);
-    document.addEventListener('contextmenu', function (e) {
-      if (!isEditableTarget(e.target)) e.preventDefault();
-    });
-  })();
-
   renderAll(); if (typeof playerSheet !== "undefined" && playerSheet.classList.contains("open")) renderPlayerSheet();
   }
 
@@ -767,19 +752,9 @@
   var _edgeRaf = 0;
   var _headerHasBlurState = false;
   function syncHeaderOrbMaterial(hasBlur) {
-    if (_headerHasBlurState === hasBlur) return;
-    _headerHasBlurState = hasBlur;
-    var wantMat = hasBlur ? 'headerFrost' : (typeof _activeGlassPreset === 'string' ? _activeGlassPreset : currentGlassMaterial());
-    var theme = currentTheme();
-    try {
-      glassHandles.forEach(function (item) {
-        if (item && item.isHeaderOrb && item.handle && item.handle.update) {
-          item.handle.update({ appearance: theme, material: wantMat, radius: item.radius });
-        }
-      });
-      if (engine && engine.invalidate) engine.invalidate();
-      if (engine && engine.wake) engine.wake();
-    } catch (e) {}
+    // Keep header orb material stable across scroll & navigation to prevent WebGL flicker.
+    // Material only changes when the user explicitly changes theme or glass preset in Settings.
+    _headerHasBlurState = !!hasBlur;
   }
   function getVisibleLargeTitle() {
     var list = document.querySelectorAll('.view.active .ios-large-title');
@@ -801,26 +776,25 @@
   function updateEdgeBlur() {
     _edgeRaf = 0;
     var rawY = window.scrollY || document.documentElement.scrollTop || 0;
+    // Clamp negative overscroll (pull-down) to 0: because #navLargeTitle lives inside
+    // position:fixed #navHeader, it stays rock-solid pinned beside the buttons on iOS!
     var y = Math.max(0, rawY);
     var p = Math.max(0, Math.min(1, y / 36));
     if (_edgeBlurEl) _edgeBlurEl.style.opacity = p.toFixed(3);
     var hasBlur = _headerHasBlurState ? (y > 4) : (y > 18);
     if (navHeader) {
       navHeader.classList.toggle('has-edge-blur', hasBlur);
-      navHeader.classList.toggle('is-scrolled', y > 28);
+      navHeader.classList.toggle('is-scrolled', y > 26);
     }
     syncHeaderOrbMaterial(hasBlur);
-    var activeTitle = getVisibleLargeTitle();
-    resetAllLargeTitles(activeTitle);
-    if (activeTitle) {
-      if (rawY < 0) {
-        // Pull-down rubber-band: keep large title pinned right with the fixed buttons
-        activeTitle.style.transform = 'translate3d(0, ' + rawY.toFixed(1) + 'px, 0)';
-        activeTitle.style.opacity = '1';
+    if (navLargeTitle) {
+      if (y <= 0) {
+        navLargeTitle.style.transform = 'translate3d(0, 0, 0)';
+        navLargeTitle.style.opacity = '1';
       } else {
-        // Scroll-up: large title scrolls away and fades while centered mini title appears in the blur
-        activeTitle.style.transform = '';
-        activeTitle.style.opacity = String(Math.max(0, 1 - y / 34).toFixed(3));
+        var shift = Math.min(y, 44);
+        navLargeTitle.style.transform = 'translate3d(0, ' + (-shift).toFixed(1) + 'px, 0)';
+        navLargeTitle.style.opacity = String(Math.max(0, 1 - y / 30).toFixed(3));
       }
     }
   }
@@ -1244,7 +1218,6 @@
       _mountedSubGlass.add(btn);
       try { mount(btn); } catch (e) {}
     });
-    try { if (engine && engine.forceWalk) engine.forceWalk(); } catch (e) {}
     try { if (engine && engine.invalidate) engine.invalidate(); } catch (e) {}
     try { if (engine && engine.wake) engine.wake(); } catch (e) {}
   }
@@ -1676,6 +1649,8 @@
   _mpCollapsed = !!_mpCollapsed;
   var _lastScrollY = 0;
 
+  var _dockDriveStops = [];
+  var _dockDriveTimer = 0;
   function setMiniPlayerCollapsed(collapsed) {
     collapsed = !!collapsed;
     if (_mpCollapsed === collapsed) return;
@@ -1687,13 +1662,20 @@
       _colDock.setAttribute('aria-hidden', collapsed ? 'false' : 'true');
     }
     try {
-      if (engine && engine.drive) {
-        if (_miniDock) engine.drive(_miniDock, 440);
-        if (_tabDock) engine.drive(_tabDock, 440);
-        if (_colDock) engine.drive(_colDock, 440);
+      clearTimeout(_dockDriveTimer);
+      if (_dockDriveStops.length) {
+        _dockDriveStops.forEach(function (fn) { try { fn(); } catch (e) {} });
+        _dockDriveStops = [];
       }
-      setTimeout(function () {
-        if (api && api.refreshGlass) api.refreshGlass();
+      if (engine && typeof engine.drive === 'function') {
+        [_miniDock, _tabDock, _colDock].forEach(function (el) {
+          if (el) _dockDriveStops.push(engine.drive(el));
+        });
+      }
+      _dockDriveTimer = setTimeout(function () {
+        _dockDriveStops.forEach(function (fn) { try { fn(); } catch (e) {} });
+        _dockDriveStops = [];
+        if (engine && engine.invalidate) engine.invalidate();
       }, 450);
     } catch (e) {}
   }
@@ -2859,7 +2841,6 @@
       var _stop = engine.drive(el);
       setTimeout(function () { if (_stop) _stop(); }, 650);
     }
-    try { if (engine && engine.forceWalk) engine.forceWalk(); } catch (e) {}
     try { if (engine && engine.invalidate) engine.invalidate(); } catch (e) {}
     try { if (engine && engine.wake) engine.wake(); } catch (e) {}
   }
@@ -3433,7 +3414,7 @@
       var segPill = segEl.querySelector('[data-lg-pill]');
       var segBtns = Array.prototype.slice.call(segEl.querySelectorAll('[data-lg-segment]'));
       var segSurface = engine.add(segEl, { radius: 'capsule', material: currentGlassMaterial(), appearance: currentTheme() });
-      glassHandles.push({ handle: { update: function (n) { segSurface.options = { radius: 'capsule', material: n.material || currentGlassMaterial(), appearance: n.appearance }; } }, radius: 'capsule' });
+      glassHandles.push({ handle: { update: function (n) { segSurface.options = { radius: 'capsule', material: 'headerFrost', appearance: n.appearance }; } }, radius: 'capsule', isSegTrack: true });
 
       function setSegSelected(idx) {
         segBtns.forEach(function (b, i) {
@@ -3618,7 +3599,7 @@
       var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       var a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'musica_v16_backup.json';
+      a.download = 'musica_v16.6_backup.json';
       a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
       toast('Копия сохранена');
@@ -3706,7 +3687,6 @@
       var _stopSet = engine.drive(settingsSheet);
       setTimeout(function () { if (_stopSet) _stopSet(); }, 650);
     }
-    try { if (engine && engine.forceWalk) engine.forceWalk(); } catch (e) {}
     try { if (engine && engine.invalidate) engine.invalidate(); } catch (e) {}
     try { if (engine && engine.wake) engine.wake(); } catch (e) {}
     function _warmOpenSettingsControls() {
@@ -3717,7 +3697,6 @@
           if (sw && typeof sw.layout === 'function') sw.layout();
           if (sw && typeof sw.warm === 'function') sw.warm();
         });
-        if (engine && engine.forceWalk) engine.forceWalk();
         if (engine && engine.invalidate) engine.invalidate();
         if (engine && engine.wake) engine.wake();
         if (engine && typeof engine.draw === 'function') engine.draw();
@@ -3781,20 +3760,17 @@
       else b.removeAttribute('data-selected');
     });
     var theme = currentTheme();
-    var hasBlurNow = (window.scrollY || document.documentElement.scrollTop || 0) > 8;
-    _headerHasBlurState = hasBlurNow;
-    try {
-      glassHandles.forEach(function (item) {
-        if (item && item.handle && item.handle.update) {
-          var mat = (item.isHeaderOrb && hasBlurNow) ? 'headerFrost' : preset;
-          item.handle.update({ appearance: theme, material: mat, radius: item.radius });
-        }
-      });
-      if (engine && engine.forceWalk) engine.forceWalk();
-      if (engine && engine.invalidate) engine.invalidate();
-      if (engine && engine.wake) engine.wake();
-      if (engine && typeof engine.draw === 'function') engine.draw();
-    } catch (e) {}
+    requestAnimationFrame(function () {
+      try {
+        glassHandles.forEach(function (item) {
+          if (item && item.handle && item.handle.update && !item.isSegTrack) {
+            item.handle.update({ appearance: theme, material: preset, radius: item.radius });
+          }
+        });
+        if (engine && engine.invalidate) engine.invalidate();
+        if (engine && engine.wake) engine.wake();
+      } catch (e) {}
+    });
   }
   applyGlassPreset(_activeGlassPreset);
 
@@ -3804,7 +3780,6 @@
     function step() {
       ticks++;
       try {
-        if (engine && engine.forceWalk) engine.forceWalk();
         if (engine && engine.invalidate) engine.invalidate();
         if (engine && engine.wake) engine.wake();
         if (engine && typeof engine.draw === 'function') engine.draw();
@@ -4033,12 +4008,12 @@
     document.getElementById('ctxSub').textContent = (tr.artist || 'Неизвестен') + (tr.album ? ' · ' + tr.album : '');
     document.getElementById('ctxFavLabel').textContent = tr.fav ? 'Убрать из избранного' : 'В избранное';
     ensureCtxGlass();
+    var _orbOpen = document.getElementById('ctxCloseBtn'); if (_orbOpen) _orbOpen.hidden = false;
     ctxOverlay.classList.add('open');
     if (engine && typeof engine.drive === 'function') {
       var _stopCtx = engine.drive(document.getElementById('ctxStack'));
       setTimeout(function () { if (_stopCtx) _stopCtx(); }, 600);
     }
-    try { if (engine && engine.forceWalk) engine.forceWalk(); } catch (e) {}
     try { if (engine && engine.invalidate) engine.invalidate(); } catch (e) {}
     try { if (engine && engine.wake) engine.wake(); } catch (e) {}
   }
@@ -4066,6 +4041,7 @@
   }
   function closeTrackContextMenu() {
     if (ctxOverlay) ctxOverlay.classList.remove('open');
+    var _orbClose = document.getElementById('ctxCloseBtn'); if (_orbClose) _orbClose.hidden = true;
     ctxTrackId = null;
   }
   if (ctxOverlay) {
@@ -4165,6 +4141,28 @@
     openTrackContextMenu(row.dataset.tid || row.dataset.playId);
   });
 
+  // === iOS Safari Native App Cleanup: prevent browser zoom, loupe & UI selection ===
+  (function () {
+    function isEditableTarget(el) {
+      if (!el || !el.closest) return false;
+      var hit = el.closest('input, textarea, select, [contenteditable="true"]');
+      if (!hit) return false;
+      if (hit.tagName === 'INPUT') {
+        var t = (hit.type || 'text').toLowerCase();
+        return t === 'text' || t === 'search' || t === 'url' || t === 'email' || t === 'number' || t === 'password' || t === 'tel';
+      }
+      return true;
+    }
+    document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
+    document.addEventListener('gesturechange', function (e) { e.preventDefault(); }, { passive: false });
+    document.addEventListener('selectstart', function (e) {
+      if (!isEditableTarget(e.target)) e.preventDefault();
+    }, true);
+    document.addEventListener('contextmenu', function (e) {
+      if (!isEditableTarget(e.target)) e.preventDefault();
+    });
+  })();
+
   renderAll();
   hydrateFromIDB();
 
@@ -4177,8 +4175,7 @@
       try { if (typeof tabMotion !== 'undefined' && tabMotion && typeof tabMotion.warm === 'function') tabMotion.warm(); } catch (e) {}
       try { initSettingsControls(); } catch (e) {}
       try { relayoutSettingsSeg(); } catch (e) {}
-      try { if (engine && engine.forceWalk) engine.forceWalk(); } catch (e) {}
-      try { if (engine && engine.invalidate) engine.invalidate(); } catch (e) {}
+        try { if (engine && engine.invalidate) engine.invalidate(); } catch (e) {}
       try { if (engine && engine.wake) engine.wake(); } catch (e) {}
       try { if (api && typeof api.glassDrawn === 'function') api.glassDrawn(); } catch (e) {}
     }, 120);
