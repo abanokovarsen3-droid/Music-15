@@ -1,5 +1,5 @@
-/* MUSICA v16.12 Service Worker (seamless auto-update + offline shell cache) */
-const CACHE_NAME = 'musica-v16.12-shell-v11';
+/* MUSICA v16.13 Service Worker (seamless auto-update + offline shell cache) */
+const CACHE_NAME = 'musica-v16.13-shell-v12';
 const NETWORK_TIMEOUT_MS = 3500;
 const APP_SHELL_ASSETS = [
   './',

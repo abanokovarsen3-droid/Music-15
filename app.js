@@ -1830,6 +1830,106 @@
   document.getElementById('taEditBtn').addEventListener('click', function () {
     openEditSheet(editingTrackId);
   });
+
+  function _guessAudioExt(mime, origName) {
+    if (origName && /\.[a-z0-9]{2,5}$/i.test(origName)) {
+      return origName.match(/(\.[a-z0-9]{2,5})$/i)[1].toLowerCase();
+    }
+    var map = {
+      'audio/mpeg': '.mp3',
+      'audio/mp3': '.mp3',
+      'audio/mp4': '.m4a',
+      'audio/x-m4a': '.m4a',
+      'audio/aac': '.aac',
+      'audio/wav': '.wav',
+      'audio/x-wav': '.wav',
+      'audio/flac': '.flac',
+      'audio/ogg': '.ogg',
+      'audio/opus': '.opus'
+    };
+    return map[String(mime || '').toLowerCase()] || '.mp3';
+  }
+  function _sanitizeFileName(name) {
+    return String(name || 'track')
+      .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 120) || 'track';
+  }
+  function _downloadBlobFile(blob, fileName) {
+    try {
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () {
+        if (a.parentNode) a.parentNode.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 1500);
+      if (typeof toast === 'function') toast('Файл скачивается…');
+    } catch (e) {
+      if (typeof toast === 'function') toast('Не удалось скачать файл');
+    }
+  }
+  function shareTrackFile(trackId, usePlayerToast) {
+    var notify = (usePlayerToast && typeof showPlayerToast === 'function') ? showPlayerToast : toast;
+    var tr = state.tracks.find(function (x) { return x.id === trackId; });
+    if (!tr) { notify('Трек не найден'); return; }
+    var label = (tr.artist ? tr.artist + ' — ' : '') + (tr.title || 'Трек');
+    var fallbackText = function () {
+      if (navigator.share) {
+        navigator.share({ title: tr.title || 'Трек', text: label }).catch(function () {});
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(label).then(function () { notify('Скопировано'); }).catch(function () { notify(label); });
+      } else {
+        notify(label);
+      }
+    };
+    idbGetRecord('audio', tr.id).then(function (rec) {
+      var blob = null;
+      var mime = 'audio/mpeg';
+      if (rec) {
+        mime = rec.mime || (rec.blob && rec.blob.type) || 'audio/mpeg';
+        if (rec.buffer) blob = new Blob([rec.buffer], { type: mime });
+        else if (rec.blob) blob = rec.blob;
+      }
+      if (!blob) {
+        fallbackText();
+        return;
+      }
+      var ext = _guessAudioExt(mime, tr.fileName || tr.name || '');
+      var baseName = _sanitizeFileName(label);
+      var fileName = baseName.toLowerCase().endsWith(ext) ? baseName : (baseName + ext);
+      var file = null;
+      try {
+        file = new File([blob], fileName, { type: mime });
+      } catch (e) {
+        file = null;
+      }
+      if (file && navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+        navigator.share({ files: [file], title: tr.title || fileName, text: label }).catch(function (err) {
+          if (err && err.name === 'AbortError') return;
+          _downloadBlobFile(blob, fileName);
+        });
+      } else {
+        _downloadBlobFile(blob, fileName);
+      }
+    }).catch(function () {
+      fallbackText();
+    });
+  }
+
+  var _taShareBtn = document.getElementById('taShareBtn');
+  if (_taShareBtn) {
+    _taShareBtn.addEventListener('click', function () {
+      var id = editingTrackId;
+      closeSubSheets();
+      shareTrackFile(id, true);
+    });
+  }
   document.getElementById('taAddMoreBtn').addEventListener('click', function () {
     closeSubSheets();
     openAddMusicSheet();
@@ -4110,17 +4210,9 @@
     }
   });
   document.getElementById('ctxShare').addEventListener('click', function () {
-    var tr = state.tracks.find(function (x) { return x.id === ctxTrackId; });
+    var id = ctxTrackId;
     closeTrackContextMenu();
-    if (!tr) return;
-    var text = (tr.artist ? tr.artist + ' — ' : '') + (tr.title || 'Трек');
-    if (navigator.share) {
-      navigator.share({ title: tr.title, text: text }).catch(function () {});
-    } else if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () { toast('Скопировано'); }).catch(function () { toast(text); });
-    } else {
-      toast(text);
-    }
+    if (id) shareTrackFile(id, false);
   });
   document.getElementById('ctxDelete').addEventListener('click', function () {
     var id = ctxTrackId;
