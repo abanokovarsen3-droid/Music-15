@@ -477,9 +477,11 @@
   function mount(el) {
     if (!el) return null;
     var isHdr = !!(el.id && _headerOrbIds[el.id]);
+    var _mat = currentGlassMaterial();
+    if (isHdr) _mat = (_mat === 'regular') ? 'headerOrbRegular' : 'headerOrb';
     var g = api.glass(el, {
       radius: 'capsule',
-      material: currentGlassMaterial(),
+      material: _mat,
       appearance: currentTheme(),
       interactive: true,
     });
@@ -3306,7 +3308,12 @@
     api.refreshGlass();
   }, { passive: true });
 
-  var themeMode = safeGetStorage('musica_v14_theme') || 'dark';
+  if (!safeGetStorage('musica_v16_12_auto_default')) {
+    safeSetStorage('musica_v16_12_auto_default', '1');
+    safeSetStorage('musica_v14_theme', 'auto');
+  }
+  var themeMode = safeGetStorage('musica_v14_theme') || 'auto';
+  if (themeMode === 'system') themeMode = 'auto';
   var extraTabOn = safeGetStorage('musica_v14_extra_tab') === '1';
 
   function syncSystemChrome(resolved) {
@@ -3763,7 +3770,7 @@
   });
 
   var _savedAcc = safeGetStorage('musica_v14_accent'); if (_savedAcc) { document.documentElement.style.setProperty('--m-accent', _savedAcc); document.documentElement.style.setProperty('--accent', _savedAcc); }
-  if (themeMode !== 'dark') applyThemeMode(themeMode);
+  applyThemeMode(themeMode, true);
 
 
   /* === Glass Material Presets (from LiquidGlass Lab) === */
@@ -3784,7 +3791,7 @@
       try {
         glassHandles.forEach(function (item) {
           if (item && item.handle && item.handle.update && !item.isSegTrack) {
-            item.handle.update({ appearance: theme, material: preset, radius: item.radius });
+            item.handle.update({ appearance: theme, material: item.isHeaderOrb ? (preset === 'regular' ? 'headerOrbRegular' : 'headerOrb') : preset, radius: item.radius });
           }
         });
         if (engine && engine.invalidate) engine.invalidate();

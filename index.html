@@ -11,15 +11,19 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <link rel="manifest" href="./manifest.json">
-<title>MUSICA v16.7 — Liquid Glass</title>
+<title>MUSICA v16.12 — Liquid Glass</title>
 
 <script>
 (function () {
   var doc = document.documentElement;
   doc.classList.add('is-booting');
   try {
-    var m = localStorage.getItem('musica_v14_theme') || 'dark';
-    var resolved = m === 'system'
+    if (!localStorage.getItem('musica_v16_12_auto_default')) {
+      localStorage.setItem('musica_v16_12_auto_default', '1');
+      localStorage.setItem('musica_v14_theme', 'auto');
+    }
+    var m = localStorage.getItem('musica_v14_theme') || 'auto';
+    var resolved = (m === 'auto' || m === 'system')
       ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
       : (m === 'light' ? 'light' : 'dark');
     doc.setAttribute('data-theme', resolved);
@@ -248,7 +252,7 @@
 </main>
 
 
-<!-- Fullscreen MUSICA v16.7 Player Sheet (adapted from v13.8 video) -->
+<!-- Fullscreen MUSICA v16.12 Player Sheet (adapted from v13.8 video) -->
 <div class="player-backdrop" id="playerBackdrop"></div>
 <div class="player-sheet has-tint" id="playerSheet" role="dialog" aria-modal="true" aria-label="Плеер">
   <img class="ps-bg-art" id="psBgArt" alt="" />
@@ -629,7 +633,7 @@
     <div class="ios-appear-divider"></div>
     <div class="ios-appear-auto">
       <span>Автоматически</span>
-      <div data-lg-switch id="swAppearAuto" role="switch" aria-checked="false" tabindex="0"><span data-lg-track><span data-lg-fill></span></span><span data-lg-thumb></span></div>
+      <div data-lg-switch id="swAppearAuto" role="switch" aria-checked="true" tabindex="0"><span data-lg-track><span data-lg-fill></span></span><span data-lg-thumb></span></div>
     </div>
   </div>
 
@@ -807,7 +811,7 @@
         <span class="settings-ico" style="color:#98989f"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01" stroke-linecap="round"/></svg></span>
         <span>Версия</span>
       </div>
-      <span class="row-val">16.7 Liquid Glass</span>
+      <span class="row-val">16.12 Liquid Glass</span>
     </div>
     <div class="settings-row">
       <div class="settings-row-left">
