@@ -4,7 +4,7 @@
   var STORE_KEY = 'musica_v14_step1_store';
   function safeGetStorage(key, fallback) {
     try {
-      var val = safeGetStorage(key);
+      var val = window.localStorage.getItem(key);
       return val === null ? (fallback === undefined ? null : fallback) : val;
     } catch (e) {
       return fallback === undefined ? null : fallback;
@@ -12,7 +12,7 @@
   }
   function safeSetStorage(key, value) {
     try {
-      safeSetStorage(key, value);
+      window.localStorage.setItem(key, value);
       return true;
     } catch (e) {
       return false;
@@ -195,23 +195,20 @@
   }
 
   function saveStore() {
-    try {
-      safeSetStorage(STORE_KEY, JSON.stringify(state));
+    if (safeSetStorage(STORE_KEY, JSON.stringify(state))) {
       return true;
-    } catch (e) {
-      try {
-        var slim = {
-          tracks: state.tracks.map(function (tr) {
-            var copy = Object.assign({}, tr);
-            if (copy.cover && copy.cover.length > 5000) delete copy.cover;
-            return copy;
-          }),
-          playlists: state.playlists
-        };
-        safeSetStorage(STORE_KEY, JSON.stringify(slim));
-        return true;
-      } catch (e2) { return false; }
     }
+    try {
+      var slim = {
+        tracks: state.tracks.map(function (tr) {
+          var copy = Object.assign({}, tr);
+          if (copy.cover && copy.cover.length > 5000) delete copy.cover;
+          return copy;
+        }),
+        playlists: state.playlists
+      };
+      return safeSetStorage(STORE_KEY, JSON.stringify(slim));
+    } catch (e2) { return false; }
   }
 
   /* Pure-JS offline ID3v2.3/v2.4 & M4A tag + cover art parser */
@@ -545,23 +542,18 @@
     search: document.getElementById('view-search')
   };
 
-  var _morphRaf = 0;
+  var _morphEndTimer = 0;
   function pulseMorphGlass(durationMs) {
-    cancelAnimationFrame(_morphRaf);
-    if (engine && engine.invalidate) engine.invalidate();
-    if (engine && engine.wake) engine.wake();
-    var t0 = performance.now();
-    function tick(now) {
+    clearTimeout(_morphEndTimer);
+    try {
+      if (engine && engine.invalidate) engine.invalidate();
       if (engine && engine.wake) engine.wake();
-      if (now - t0 < durationMs) {
-        _morphRaf = requestAnimationFrame(tick);
-      } else {
-        try {
-          if (engine && engine.invalidate) engine.invalidate();
-        } catch (e) {}
-      }
-    }
-    _morphRaf = requestAnimationFrame(tick);
+    } catch (e) {}
+    _morphEndTimer = setTimeout(function () {
+      try {
+        if (engine && engine.invalidate) engine.invalidate();
+      } catch (e) {}
+    }, Math.min(durationMs || 280, 320));
   }
 
   var _hdrDriveStops = [];
@@ -616,8 +608,8 @@
     if (typeof updateEdgeBlur === 'function') {
       requestAnimationFrame(updateEdgeBlur);
     }
-    driveHeaderMorph(460);
-    pulseMorphGlass(460);
+    driveHeaderMorph(300);
+    pulseMorphGlass(300);
   }
 
   function showTab(tabKey) {
@@ -664,7 +656,12 @@
     requestAnimationFrame(function () {
       window.scrollTo({ top: restoreY, behavior: 'instant' });
       if (typeof updateEdgeBlur === "function") updateEdgeBlur();
-      try { if (engine && engine.invalidate) engine.invalidate(); } catch (e) {}
+      // One-shot refresh so #morphRightMain never carries stale tinted pixels from the previous tab
+      try {
+        if (engine && engine.forceWalk) engine.forceWalk();
+        else if (engine && engine.invalidate) engine.invalidate();
+        if (engine && engine.wake) engine.wake();
+      } catch (e) {}
     });
   
   renderAll(); if (typeof playerSheet !== "undefined" && playerSheet.classList.contains("open")) renderPlayerSheet();
@@ -751,28 +748,6 @@
   var _edgeBlurEl = document.getElementById('iosEdgeBlur');
   var _edgeRaf = 0;
   var _headerHasBlurState = false;
-  function syncHeaderOrbMaterial(hasBlur) {
-    // Keep header orb material stable across scroll & navigation to prevent WebGL flicker.
-    // Material only changes when the user explicitly changes theme or glass preset in Settings.
-    _headerHasBlurState = !!hasBlur;
-  }
-  function getVisibleLargeTitle() {
-    var list = document.querySelectorAll('.view.active .ios-large-title');
-    for (var i = 0; i < list.length; i++) {
-      var el = list[i];
-      if (el && el.offsetParent !== null) return el;
-    }
-    return list[0] || null;
-  }
-  function resetAllLargeTitles(exceptEl) {
-    var all = document.querySelectorAll('.ios-large-title');
-    for (var i = 0; i < all.length; i++) {
-      var el = all[i];
-      if (el === exceptEl) continue;
-      el.style.transform = '';
-      el.style.opacity = '';
-    }
-  }
   function updateEdgeBlur() {
     _edgeRaf = 0;
     var rawY = window.scrollY || document.documentElement.scrollTop || 0;
@@ -786,7 +761,7 @@
       navHeader.classList.toggle('has-edge-blur', hasBlur);
       navHeader.classList.toggle('is-scrolled', y > 26);
     }
-    syncHeaderOrbMaterial(hasBlur);
+    _headerHasBlurState = !!hasBlur;
     if (navLargeTitle) {
       if (y <= 0) {
         navLargeTitle.style.transform = 'translate3d(0, 0, 0)';
@@ -3434,6 +3409,7 @@
             engine,
             { control: segEl, pill: segPill },
             function (idx) {
+              _segLastIdx = idx;
               setSegSelected(idx);
               var p = segBtns[idx].dataset.gp;
               if (typeof applyGlassPreset === 'function') applyGlassPreset(p);
@@ -3441,9 +3417,11 @@
           );
           _segMotionRef = segMotion;
           _segBtnsRef = segBtns;
+          _segLastW = segEl.offsetWidth || 0;
+          _segLastH = segEl.offsetHeight || 0;
+          _segLastIdx = startIdx;
           segMotion.layout(segBtns);
           segMotion.select(startIdx);
-          if (typeof segMotion.warm === 'function') segMotion.warm();
         } catch (e) {
           console.warn('SegmentedMotion error:', e);
         }
@@ -3599,7 +3577,7 @@
       var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       var a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'musica_v16.6_backup.json';
+      a.download = 'musica_v16.7_backup.json';
       a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
       toast('Копия сохранена');
@@ -3632,12 +3610,26 @@
   var _segMotionRef = null;
   var _switchMotionRefs = [];
   var _segBtnsRef = null;
-  function relayoutSettingsSeg() {
+  var _segLastW = 0;
+  var _segLastH = 0;
+  var _segLastIdx = -1;
+  var _settingsControlsWarmed = false;
+  function relayoutSettingsSeg(force) {
     if (_segMotionRef && _segBtnsRef) {
+      var segEl = document.getElementById('segGlassSettings');
+      var w = segEl ? segEl.offsetWidth : 0;
+      var h = segEl ? segEl.offsetHeight : 0;
       var idx = Math.max(0, _segBtnsRef.findIndex(function (b) { return b.dataset.gp === (safeGetStorage('musica_v14_glass_preset') || 'headerFrost'); }));
-      _segMotionRef.layout(_segBtnsRef);
-      _segMotionRef.select(idx);
-      try { if (engine && engine.invalidate) engine.invalidate(); } catch (e) {}
+      var sizeChanged = force || (w > 0 && (w !== _segLastW || h !== _segLastH));
+      if (sizeChanged) {
+        _segLastW = w;
+        _segLastH = h;
+        _segMotionRef.layout(_segBtnsRef);
+      }
+      if (force || idx !== _segLastIdx) {
+        _segLastIdx = idx;
+        _segMotionRef.select(idx);
+      }
     }
   }
 
@@ -3691,18 +3683,20 @@
     try { if (engine && engine.wake) engine.wake(); } catch (e) {}
     function _warmOpenSettingsControls() {
       try {
-        relayoutSettingsSeg();
-        if (_segMotionRef && typeof _segMotionRef.warm === 'function') _segMotionRef.warm();
-        _switchMotionRefs.forEach(function (sw) {
-          if (sw && typeof sw.layout === 'function') sw.layout();
-          if (sw && typeof sw.warm === 'function') sw.warm();
-        });
+        relayoutSettingsSeg(false);
+        if (!_settingsControlsWarmed) {
+          _settingsControlsWarmed = true;
+          _switchMotionRefs.forEach(function (sw) {
+            if (sw && typeof sw.layout === 'function') sw.layout();
+            if (sw && typeof sw.warm === 'function') sw.warm();
+          });
+        }
         if (engine && engine.invalidate) engine.invalidate();
         if (engine && engine.wake) engine.wake();
-        if (engine && typeof engine.draw === 'function') engine.draw();
       } catch (e) {}
     }
-    setTimeout(_warmOpenSettingsControls, 340);
+    if (window._settingsWarmTimer) clearTimeout(window._settingsWarmTimer);
+    window._settingsWarmTimer = setTimeout(_warmOpenSettingsControls, 360);
   }
   function closeSettings() {
     document.body.classList.remove('settings-open');

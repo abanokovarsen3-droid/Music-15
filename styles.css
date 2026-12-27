@@ -6409,7 +6409,9 @@ html[data-theme="light"] .sw-update-banner {
   -webkit-backface-visibility: hidden;
 }
 
-/* === MUSICA v16: Pinned Large Title on Pull-Down + Centered Mini Title in Blur on Scroll-Up === */
+/* === MUSICA v16.7: Unified Header, Anti-Flicker & Cleanup === */
+
+/* 1. Centered compact mini title in blur bar on scroll-up */
 #navHeader .nav-compact-title {
   position: absolute !important;
   left: 50% !important;
@@ -6424,22 +6426,16 @@ html[data-theme="light"] .sw-update-banner {
   opacity: 0;
   filter: blur(4px);
   pointer-events: none;
-  z-index: 41;
-  transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1), transform 320ms cubic-bezier(0.22, 1, 0.36, 1), filter 260ms ease !important;
+  z-index: 42 !important;
+  transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1), transform 280ms cubic-bezier(0.22, 1, 0.36, 1), filter 240ms ease !important;
 }
 #navHeader.is-scrolled .nav-compact-title {
   opacity: 1 !important;
   transform: translate3d(-50%, -50%, 0) !important;
   filter: blur(0px) !important;
 }
-.view .ios-large-title {
-  position: relative;
-  z-index: 36;
-  will-change: transform, opacity;
-  transform-origin: left center;
-}
 
-/* === MUSICA v16.1 Fix: Bulletproof Fixed Large Title (no iOS overscroll double-shift) === */
+/* 2. Bulletproof fixed large title inside #navHeader (no iOS pull-down drift or double-shift) */
 .view .ios-large-title {
   visibility: hidden !important;
   pointer-events: none !important;
@@ -6476,13 +6472,17 @@ html[data-theme="light"] .sw-update-banner {
   height: 40px;
   font-size: 34px;
 }
-#navHeader .nav-compact-title {
-  z-index: 42 !important;
-}
 
-/* === MUSICA v16.2: Zero-Flicker Button & Header Compositor Stability === */
+/* 3. Smooth non-overshooting header glass transitions (prevents WebGL canvas resize jitter/flicker) */
 #navHeader .m-orb,
-#navHeader .m-pill,
+#navHeader .m-pill {
+  transition:
+    width 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    right 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 160ms ease !important;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
 #navHeader .m-slot,
 #navHeader .lg-group-btn,
 .tabbar-dock,
@@ -6499,7 +6499,25 @@ html[data-theme="light"] .sw-update-banner {
   transition: none !important;
 }
 
-/* === MUSICA v16.5: Hard-Lock Closed Context Menu Orb & Anti-Flash on Preset Toggle === */
+/* 4. Remove display:contents on .nav-left/.nav-right (fixes iOS Safari dropping '+' button) */
+#navHeader .nav-left,
+#navHeader .nav-right {
+  display: block !important;
+  position: static !important;
+}
+body:not(.settings-open) #navHeader {
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+body:not(.settings-open) #navHeader[data-hdr="home"] #morphRightMain,
+body:not(.settings-open) #navHeader[data-hdr="library"] #morphRightMain,
+body:not(.settings-open) #navHeader[data-hdr="search"] #morphRightMain {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+
+/* 5. Hard-lock closed context menu orb so ghost 'X' never appears */
 .ctx-close-orb[hidden],
 .ctx-overlay:not(.open),
 .ctx-overlay:not(.open) *,
@@ -6510,38 +6528,8 @@ html[data-theme="light"] .sw-update-banner {
   visibility: hidden !important;
   pointer-events: none !important;
 }
-#settingsSheet #segGlassSettings {
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-}
 
-/* === MUSICA v16.6 Fixes === */
-
-/* Original Liquid Glass pill preserved as-is */
+/* 6. Settings SegmentedControl track — no extra GPU transform trap so resting pill backdrop-filter never blanks on sheet open */
 #segGlassSettings {
-  isolation: isolate;
   overflow: visible;
-  transform: translateZ(0);
-  -webkit-transform: translateZ(0);
-}
-
-/* 2. Remove display:contents from #navHeader .nav-right/.nav-left (iOS Safari randomly drops
-      position:absolute children inside display:contents during scroll/compositing -> '+' disappears!) */
-#navHeader .nav-left,
-#navHeader .nav-right {
-  display: block !important;
-  position: static !important;
-}
-
-/* Keep '+' / gear / sort capsule locked visible with the large title on all root views */
-body:not(.settings-open) #navHeader[data-hdr="home"] #morphRightMain,
-body:not(.settings-open) #navHeader[data-hdr="library"] #morphRightMain,
-body:not(.settings-open) #navHeader[data-hdr="search"] #morphRightMain {
-  opacity: 1 !important;
-  visibility: visible !important;
-  pointer-events: auto !important;
-}
-body:not(.settings-open) #navHeader {
-  opacity: 1 !important;
-  visibility: visible !important;
 }
