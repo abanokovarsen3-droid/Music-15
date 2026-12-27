@@ -3439,10 +3439,12 @@
   function commitResolvedTheme(resolved) {
     window.__lgSnapTheme = true;
     syncSystemChrome(resolved);
+    var _curMat = currentGlassMaterial();
     glassHandles.forEach(function (item) {
       try {
         if (item.handle && item.handle.update) {
-          item.handle.update({ appearance: resolved, material: currentGlassMaterial(), radius: item.radius });
+          var _mat = item.isSegTrack ? 'headerFrost' : (item.isHeaderOrb ? (_curMat === 'regular' ? 'headerOrbRegular' : 'headerOrb') : _curMat);
+          item.handle.update({ appearance: resolved, material: _mat, radius: item.radius });
         }
       } catch (e) {}
     });
@@ -3529,7 +3531,7 @@
       var segPill = segEl.querySelector('[data-lg-pill]');
       var segBtns = Array.prototype.slice.call(segEl.querySelectorAll('[data-lg-segment]'));
       var segSurface = engine.add(segEl, { radius: 'capsule', material: 'headerFrost', appearance: currentTheme() });
-      glassHandles.push({ handle: { update: function (n) { segSurface.options = { radius: 'capsule', material: 'headerFrost', appearance: n.appearance }; } }, radius: 'capsule', isSegTrack: true });
+      glassHandles.push({ handle: { update: function (n) { if (!segSurface.options || segSurface.options.appearance !== n.appearance || segSurface.options.material !== 'headerFrost') { segSurface.options = { radius: 'capsule', material: 'headerFrost', appearance: n.appearance }; } } }, radius: 'capsule', isSegTrack: true });
 
       function setSegSelected(idx) {
         segBtns.forEach(function (b, i) {
@@ -3814,13 +3816,16 @@
       }
       _sBlur.style.opacity = Math.max(0, Math.min(1, _sBody.scrollTop / 42)).toFixed(3);
     }
-    relayoutSettingsSeg();
+    var _needFirstWarm = !_settingsControlsWarmed;
+    relayoutSettingsSeg(false);
     if (engine && typeof engine.drive === 'function' && settingsSheet) {
       var _stopSet = engine.drive(settingsSheet);
       setTimeout(function () { if (_stopSet) _stopSet(); }, 360);
     }
-    try { if (engine && engine.invalidate) engine.invalidate(); } catch (e) {}
-    try { if (engine && engine.wake) engine.wake(); } catch (e) {}
+    if (_needFirstWarm) {
+      try { if (engine && engine.invalidate) engine.invalidate(); } catch (e) {}
+      try { if (engine && engine.wake) engine.wake(); } catch (e) {}
+    }
     if (!_settingsControlsWarmed) {
       if (window._settingsWarmTimer) clearTimeout(window._settingsWarmTimer);
       window._settingsWarmTimer = setTimeout(function () {
