@@ -1,6 +1,5 @@
-/* MUSICA v16.13 Service Worker (seamless auto-update + offline shell cache) */
-const CACHE_NAME = 'musica-v16.13-shell-v12';
-const NETWORK_TIMEOUT_MS = 3500;
+/* MUSICA v16.13 Service Worker (instant Stale-While-Revalidate shell + offline cache) */
+const CACHE_NAME = 'musica-v16.13-shell-v13';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
@@ -59,38 +58,31 @@ function isAppShellRequest(req, url) {
   );
 }
 
-function networkFirstWithTimeout(req) {
-  return new Promise((resolve) => {
-    let settled = false;
-    const timer = setTimeout(() => {
-      if (settled) return;
-      settled = true;
-      caches.match(req).then((cached) => {
-        resolve(cached || caches.match('./index.html') || Response.error());
-      });
-    }, NETWORK_TIMEOUT_MS);
+function fallbackIndex() {
+  return caches.match('./index.html').then((cached) => cached || Response.error());
+}
 
-    fetch(req, { cache: 'no-cache' })
-      .then((resp) => {
-        if (resp && resp.ok) {
-          const copy = resp.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-        }
-        if (!settled) {
-          settled = true;
-          clearTimeout(timer);
-          resolve(resp);
-        }
-      })
-      .catch(() => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        caches.match(req).then((cached) => {
-          resolve(cached || caches.match('./index.html') || Response.error());
-        });
-      });
-  });
+function staleWhileRevalidate(req, event) {
+  const cachePromise = caches.open(CACHE_NAME);
+  const networkPromise = fetch(req, { cache: 'no-cache' })
+    .then((resp) => {
+      if (resp && resp.ok) {
+        const copy = resp.clone();
+        cachePromise.then((cache) => cache.put(req, copy));
+      }
+      return resp;
+    })
+    .catch(() => null);
+
+  return cachePromise.then((cache) =>
+    cache.match(req).then((cached) => {
+      if (cached) {
+        event.waitUntil(networkPromise);
+        return cached;
+      }
+      return networkPromise.then((resp) => resp || fallbackIndex());
+    })
+  );
 }
 
 self.addEventListener('fetch', (event) => {
@@ -102,7 +94,7 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.endsWith('/sw.js')) return;
 
   if (isAppShellRequest(req, url)) {
-    event.respondWith(networkFirstWithTimeout(req));
+    event.respondWith(staleWhileRevalidate(req, event));
     return;
   }
 
@@ -110,13 +102,15 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches.match(req).then((cached) => {
       if (cached) return cached;
-      return fetch(req).then((resp) => {
-        if (resp && resp.ok) {
-          const copy = resp.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-        }
-        return resp;
-      }).catch(() => caches.match('./index.html'));
+      return fetch(req)
+        .then((resp) => {
+          if (resp && resp.ok) {
+            const copy = resp.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          }
+          return resp;
+        })
+        .catch(() => fallbackIndex());
     })
   );
 });

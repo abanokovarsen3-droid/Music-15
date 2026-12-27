@@ -6244,7 +6244,7 @@ html.is-booting .view.active {
 }
 #navHeader,
 .app-shell {
-  transition: opacity 160ms ease-out;
+  transition: opacity 100ms ease-out;
 }
 .tabbar-dock {
   transition: transform 400ms cubic-bezier(0.20, 1.16, 0.32, 1) 30ms, opacity 160ms ease-out;
@@ -6421,7 +6421,7 @@ html[data-theme="light"] .sw-update-banner {
   -webkit-backface-visibility: hidden;
 }
 
-/* === MUSICA v16.7: Unified Header, Anti-Flicker & Cleanup === */
+/* === MUSICA v16.13: Unified Header, Anti-Flicker & Cleanup === */
 
 /* 1. Centered compact mini title in blur bar on scroll-up */
 #navHeader .nav-compact-title {

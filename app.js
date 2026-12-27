@@ -868,7 +868,7 @@
       var mpCov = document.getElementById('mpCover');
       if (mpCov) {
         if (tr.cover) {
-          mpCov.innerHTML = '<img src="' + tr.cover + '" alt="" decoding="async" style="width:100%;height:100%;object-fit:cover;border-radius:7px;display:block">';
+          mpCov.innerHTML = '<img src="' + escapeHtml(tr.cover) + '" alt="" decoding="async" style="width:100%;height:100%;object-fit:cover;border-radius:7px;display:block">';
         } else {
           mpCov.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3v11.5a3.5 3.5 0 11-2-3.16V6.8l-8 1.6v8.1a3.5 3.5 0 11-2-3.16V6.2c0-.72.5-1.35 1.2-1.5l9.5-1.9A1.2 1.2 0 0119 3z"/></svg>';
         }
@@ -885,7 +885,7 @@
     var _colCov = document.getElementById('colCover');
     if (_colCov && tr) {
       _colCov.innerHTML = tr.cover
-        ? '<img src="' + tr.cover + '" alt="" decoding="async" style="width:100%;height:100%;object-fit:cover;border-radius:7px;display:block">'
+        ? '<img src="' + escapeHtml(tr.cover) + '" alt="" decoding="async" style="width:100%;height:100%;object-fit:cover;border-radius:7px;display:block">'
         : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3v11.5a3.5 3.5 0 11-2-3.16V6.8l-8 1.6v8.1a3.5 3.5 0 11-2-3.16V6.2c0-.72.5-1.35 1.2-1.5l9.5-1.9A1.2 1.2 0 0119 3z"/></svg>';
     }
     if (!shouldShow && typeof setMiniPlayerCollapsed === 'function') setMiniPlayerCollapsed(false);
@@ -2559,7 +2559,13 @@
         : '<div class="empty-state-center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/></svg><p>Авторы появятся из ID3-тегов после добавления треков.</p></div>';
     } else {
       if (key === 'albums') {
-        body.innerHTML = '<div class="empty-state-center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="9" width="16" height="12" rx="3"/><path d="M7 6h10M9 3h6"/></svg><p>Альбомы появятся из ID3-тегов или при редактировании трека.</p></div>';
+        var albumNames = Array.from(new Set(list.map(function (t) { return (t.album || '').trim(); }).filter(Boolean)));
+        body.innerHTML = albumNames.length
+          ? '<div class="lib-rows">' + albumNames.map(function (alb) {
+              var cnt = list.filter(function (t) { return (t.album || '').trim() === alb; }).length;
+              return '<button type="button" class="lib-card"><span class="lib-name">' + escapeHtml(alb) + '</span><span class="lib-count">' + cnt + '</span></button>';
+            }).join('') + '</div>'
+          : '<div class="empty-state-center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="9" width="16" height="12" rx="3"/><path d="M7 6h10M9 3h6"/></svg><p>Альбомы появятся из ID3-тегов или при редактировании трека.</p></div>';
       } else {
         body.innerHTML = '<div class="empty-state-center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20.5 13.5l-7 7a2 2 0 0 1-2.8 0L3 12.8V4h8.8l8.7 8.7a2 2 0 0 1 0 .8z"/><circle cx="7.5" cy="8.5" r="1.3"/></svg><p>' + escapeHtml(libTitles[key]) + ' появятся после добавления треков и тегов.</p></div>';
       }
@@ -3711,7 +3717,7 @@
       var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       var a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'musica_v16.7_backup.json';
+      a.download = 'musica_v16.13_backup.json';
       a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
       toast('Копия сохранена');
@@ -4129,7 +4135,7 @@
     ctxTrackId = tid;
     var art = document.getElementById('ctxArt');
     art.innerHTML = tr.cover
-      ? '<img src="' + tr.cover + '" alt="" decoding="async">'
+      ? '<img src="' + escapeHtml(tr.cover) + '" alt="" decoding="async">'
       : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3v11.5a3.5 3.5 0 11-2-3.16V6.8l-8 1.6v8.1a3.5 3.5 0 11-2-3.16V6.2c0-.72.5-1.35 1.2-1.5l9.5-1.9A1.2 1.2 0 0119 3z"/></svg>';
     document.getElementById('ctxTitle').textContent = tr.title || 'Без названия';
     document.getElementById('ctxSub').textContent = (tr.artist || 'Неизвестен') + (tr.album ? ' · ' + tr.album : '');
@@ -4285,18 +4291,25 @@
   renderAll();
   hydrateFromIDB();
 
-  // Eagerly pre-mount & pre-warm WebGL2 glass shaders so opening Settings / Search / Toast
-  // never shows bare icons or delayed material pop-in.
+  // Reveal UI as soon as the first frame is painted instead of waiting for a fixed timer.
   requestAnimationFrame(function () {
-    setTimeout(function () {
-      try { ensureToastGlass(); } catch (e) {}
-      try { ensureSearchGlass(); } catch (e) {}
-      try { if (typeof tabMotion !== 'undefined' && tabMotion && typeof tabMotion.warm === 'function') tabMotion.warm(); } catch (e) {}
-      try { initSettingsControls(); } catch (e) {}
-      try { relayoutSettingsSeg(); } catch (e) {}
-        try { if (engine && engine.invalidate) engine.invalidate(); } catch (e) {}
-      try { if (engine && engine.wake) engine.wake(); } catch (e) {}
-      try { if (api && typeof api.glassDrawn === 'function') api.glassDrawn(); } catch (e) {}
-    }, 120);
+    document.documentElement.classList.remove('is-booting');
+    try { if (engine && engine.invalidate) engine.invalidate(); } catch (e) {}
+    try { if (engine && engine.wake) engine.wake(); } catch (e) {}
+    try { if (api && typeof api.glassDrawn === 'function') api.glassDrawn(); } catch (e) {}
   });
+
+  // Defer non-critical glass/UI pre-warming until the main thread is idle.
+  var runIdleWarm = function () {
+    try { ensureToastGlass(); } catch (e) {}
+    try { ensureSearchGlass(); } catch (e) {}
+    try { if (typeof tabMotion !== 'undefined' && tabMotion && typeof tabMotion.warm === 'function') tabMotion.warm(); } catch (e) {}
+    try { initSettingsControls(); } catch (e) {}
+    try { relayoutSettingsSeg(); } catch (e) {}
+  };
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(runIdleWarm, { timeout: 600 });
+  } else {
+    setTimeout(runIdleWarm, 180);
+  }
 })();
