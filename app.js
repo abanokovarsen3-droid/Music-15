@@ -604,6 +604,9 @@
     }
     navHeader.setAttribute('data-hdr', headerState);
     navCompactTitle.textContent = compactTitle;
+    if (typeof updateEdgeBlur === 'function') {
+      requestAnimationFrame(updateEdgeBlur);
+    }
     driveHeaderMorph(460);
     pulseMorphGlass(460);
   }
@@ -778,9 +781,27 @@
       if (engine && engine.wake) engine.wake();
     } catch (e) {}
   }
+  function getVisibleLargeTitle() {
+    var list = document.querySelectorAll('.view.active .ios-large-title');
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      if (el && el.offsetParent !== null) return el;
+    }
+    return list[0] || null;
+  }
+  function resetAllLargeTitles(exceptEl) {
+    var all = document.querySelectorAll('.ios-large-title');
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (el === exceptEl) continue;
+      el.style.transform = '';
+      el.style.opacity = '';
+    }
+  }
   function updateEdgeBlur() {
     _edgeRaf = 0;
-    var y = Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
+    var rawY = window.scrollY || document.documentElement.scrollTop || 0;
+    var y = Math.max(0, rawY);
     var p = Math.max(0, Math.min(1, y / 36));
     if (_edgeBlurEl) _edgeBlurEl.style.opacity = p.toFixed(3);
     var hasBlur = _headerHasBlurState ? (y > 4) : (y > 18);
@@ -789,9 +810,18 @@
       navHeader.classList.toggle('is-scrolled', y > 28);
     }
     syncHeaderOrbMaterial(hasBlur);
-    var activeTitle = document.querySelector('.view.active .ios-large-title');
+    var activeTitle = getVisibleLargeTitle();
+    resetAllLargeTitles(activeTitle);
     if (activeTitle) {
-      activeTitle.style.opacity = String(Math.max(0, 1 - y / 34).toFixed(3));
+      if (rawY < 0) {
+        // Pull-down rubber-band: keep large title pinned right with the fixed buttons
+        activeTitle.style.transform = 'translate3d(0, ' + rawY.toFixed(1) + 'px, 0)';
+        activeTitle.style.opacity = '1';
+      } else {
+        // Scroll-up: large title scrolls away and fades while centered mini title appears in the blur
+        activeTitle.style.transform = '';
+        activeTitle.style.opacity = String(Math.max(0, 1 - y / 34).toFixed(3));
+      }
     }
   }
   window.addEventListener('scroll', function () {
@@ -3588,7 +3618,7 @@
       var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       var a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'musica_v15_backup.json';
+      a.download = 'musica_v16_backup.json';
       a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
       toast('Копия сохранена');

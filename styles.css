@@ -6408,3 +6408,33 @@ html[data-theme="light"] .sw-update-banner {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
+
+/* === MUSICA v16: Pinned Large Title on Pull-Down + Centered Mini Title in Blur on Scroll-Up === */
+#navHeader .nav-compact-title {
+  position: absolute !important;
+  left: 50% !important;
+  right: auto !important;
+  top: calc(max(12px, env(safe-area-inset-top)) + 24px) !important;
+  transform: translate3d(-50%, -36%, 0) !important;
+  text-align: center !important;
+  max-width: calc(100vw - 176px) !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  opacity: 0;
+  filter: blur(4px);
+  pointer-events: none;
+  z-index: 41;
+  transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1), transform 320ms cubic-bezier(0.22, 1, 0.36, 1), filter 260ms ease !important;
+}
+#navHeader.is-scrolled .nav-compact-title {
+  opacity: 1 !important;
+  transform: translate3d(-50%, -50%, 0) !important;
+  filter: blur(0px) !important;
+}
+.view .ios-large-title {
+  position: relative;
+  z-index: 36;
+  will-change: transform, opacity;
+  transform-origin: left center;
+}
