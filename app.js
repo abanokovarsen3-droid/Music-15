@@ -773,8 +773,17 @@
       }
     }
   }
+  var _glassScrollSettleTimer = 0;
   window.addEventListener('scroll', function () {
     if (!_edgeRaf) _edgeRaf = requestAnimationFrame(updateEdgeBlur);
+    clearTimeout(_glassScrollSettleTimer);
+    _glassScrollSettleTimer = setTimeout(function () {
+      try {
+        if (engine && typeof engine.forceWalk === 'function') engine.forceWalk();
+        else if (engine && engine.invalidate) engine.invalidate();
+        if (engine && engine.wake) engine.wake();
+      } catch (e) {}
+    }, 90);
   }, { passive: true });
   updateEdgeBlur();
 
@@ -2816,8 +2825,16 @@
       var _stop = engine.drive(el);
       setTimeout(function () { if (_stop) _stop(); }, 650);
     }
-    try { if (engine && engine.invalidate) engine.invalidate(); } catch (e) {}
+    try {
+      if (engine && typeof engine.forceWalk === 'function') engine.forceWalk();
+      else if (engine && engine.invalidate) engine.invalidate();
+    } catch (e) {}
     try { if (engine && engine.wake) engine.wake(); } catch (e) {}
+    try { if (engine && typeof engine.draw === 'function') engine.draw(); } catch (e) {}
+    requestAnimationFrame(function () {
+      try { if (engine && engine.invalidate) engine.invalidate(); } catch (e) {}
+      try { if (engine && typeof engine.draw === 'function') engine.draw(); } catch (e) {}
+    });
   }
 
   var libFilterMode = safeGetStorage('musica_v14_filter_mode', 'all');
@@ -3140,6 +3157,16 @@
       });
     });
   }
+  // Pre-mount WebGL Liquid Glass on popup menus so first open renders immediately without flash
+  requestAnimationFrame(function () {
+    [libMoreMenu, libFilterMenu, libAddMenu, document.getElementById('plCtxMenu')].forEach(function (el) {
+      if (el) ensureRealGlass(el, 24, false);
+    });
+    try {
+      if (engine && typeof engine.forceWalk === 'function') engine.forceWalk();
+      if (engine && engine.wake) engine.wake();
+    } catch (e) {}
+  });
   function openLibMoreMenu() {
     if (!libMoreOverlay || !libMoreMenu) return;
     closeAllLibPopovers();
@@ -3147,18 +3174,18 @@
     var _plActs = document.getElementById('plOpenMoreActions');
     if (_plActs) _plActs.style.display = (activeLibSection === 'playlists' && window._currentOpenPlId) ? '' : 'none';
     ensureRealGlass(libMoreMenu, 24, false);
+    wakeGlassFor(libMoreMenu);
     libMoreOverlay.classList.add('open');
     libMoreOverlay.setAttribute('aria-hidden', 'false');
-    wakeGlassFor(libMoreMenu);
   }
   function openLibFilterMenu() {
     if (!libFilterOverlay || !libFilterMenu) return;
     closeAllLibPopovers();
     renderLibFilterItems();
     ensureRealGlass(libFilterMenu, 24, false);
+    wakeGlassFor(libFilterMenu);
     libFilterOverlay.classList.add('open');
     libFilterOverlay.setAttribute('aria-hidden', 'false');
-    wakeGlassFor(libFilterMenu);
   }
 
   [libMoreOverlay, libFilterOverlay, libAddOverlay].forEach(function (ov) {
@@ -3388,7 +3415,7 @@
     if (segEl) {
       var segPill = segEl.querySelector('[data-lg-pill]');
       var segBtns = Array.prototype.slice.call(segEl.querySelectorAll('[data-lg-segment]'));
-      var segSurface = engine.add(segEl, { radius: 'capsule', material: currentGlassMaterial(), appearance: currentTheme() });
+      var segSurface = engine.add(segEl, { radius: 'capsule', material: 'headerFrost', appearance: currentTheme() });
       glassHandles.push({ handle: { update: function (n) { segSurface.options = { radius: 'capsule', material: 'headerFrost', appearance: n.appearance }; } }, radius: 'capsule', isSegTrack: true });
 
       function setSegSelected(idx) {
@@ -3677,26 +3704,25 @@
     relayoutSettingsSeg();
     if (engine && typeof engine.drive === 'function' && settingsSheet) {
       var _stopSet = engine.drive(settingsSheet);
-      setTimeout(function () { if (_stopSet) _stopSet(); }, 650);
+      setTimeout(function () { if (_stopSet) _stopSet(); }, 360);
     }
     try { if (engine && engine.invalidate) engine.invalidate(); } catch (e) {}
     try { if (engine && engine.wake) engine.wake(); } catch (e) {}
-    function _warmOpenSettingsControls() {
-      try {
-        relayoutSettingsSeg(false);
-        if (!_settingsControlsWarmed) {
+    if (!_settingsControlsWarmed) {
+      if (window._settingsWarmTimer) clearTimeout(window._settingsWarmTimer);
+      window._settingsWarmTimer = setTimeout(function () {
+        try {
           _settingsControlsWarmed = true;
+          relayoutSettingsSeg(false);
           _switchMotionRefs.forEach(function (sw) {
             if (sw && typeof sw.layout === 'function') sw.layout();
             if (sw && typeof sw.warm === 'function') sw.warm();
           });
-        }
-        if (engine && engine.invalidate) engine.invalidate();
-        if (engine && engine.wake) engine.wake();
-      } catch (e) {}
+          if (engine && engine.invalidate) engine.invalidate();
+          if (engine && engine.wake) engine.wake();
+        } catch (e) {}
+      }, 360);
     }
-    if (window._settingsWarmTimer) clearTimeout(window._settingsWarmTimer);
-    window._settingsWarmTimer = setTimeout(_warmOpenSettingsControls, 360);
   }
   function closeSettings() {
     document.body.classList.remove('settings-open');

@@ -317,6 +317,8 @@
     pointer-events: none;
     z-index: 0;
     will-change: transform, opacity;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
   }
   html[data-theme="dark"] [data-lg-segmented="glass"]:not([data-lg-lifted]) > [data-lg-pill] {
     background: transparent !important;
@@ -5841,6 +5843,16 @@ html[data-theme="light"] .pl-modal-input:focus {
 .lg-pop-menu.pop-add {
   right: 116px;
   width: 256px;
+}
+.lg-pop-menu:not([data-lg-surface]) {
+  background: rgba(26, 26, 30, 0.88);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  backdrop-filter: blur(28px) saturate(160%);
+  border: 0.5px solid rgba(255, 255, 255, 0.14);
+}
+html[data-theme="light"] .lg-pop-menu:not([data-lg-surface]) {
+  background: rgba(246, 246, 250, 0.90);
+  border-color: rgba(0, 0, 0, 0.1);
 }
 .lg-pop-menu > *:not([data-lg-layer]) {
   position: relative;
