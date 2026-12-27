@@ -3530,7 +3530,9 @@
     if (segEl) {
       var segPill = segEl.querySelector('[data-lg-pill]');
       var segBtns = Array.prototype.slice.call(segEl.querySelectorAll('[data-lg-segment]'));
-      var segSurface = engine.add(segEl, { radius: 'capsule', material: 'headerFrost', appearance: currentTheme() });
+      var _segTheme = currentTheme();
+      var segSurface = engine.add(segEl, { radius: 'capsule', material: 'headerFrost', appearance: _segTheme });
+      if (segSurface) { segSurface.darkness = (_segTheme === 'dark') ? 1 : 0; }
       glassHandles.push({ handle: { update: function (n) { if (!segSurface.options || segSurface.options.appearance !== n.appearance || segSurface.options.material !== 'headerFrost') { segSurface.options = { radius: 'capsule', material: 'headerFrost', appearance: n.appearance }; } } }, radius: 'capsule', isSegTrack: true });
 
       function setSegSelected(idx) {

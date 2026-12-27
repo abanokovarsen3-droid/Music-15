@@ -6541,35 +6541,10 @@ body:not(.settings-open) #navHeader[data-hdr="search"] #morphRightMain {
   pointer-events: none !important;
 }
 
-/* 6. Settings SegmentedControl — eliminate WebKit backdrop-filter blink on sheet open without altering the WebGL lens/droplet */
+/* 6. Settings SegmentedControl track — no extra GPU transform trap so resting pill backdrop-filter never blanks on sheet open */
 #segGlassSettings {
   overflow: visible;
-  transform: none;
-}
-#segGlassSettings > [data-lg-pill] {
-  will-change: auto !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-  transition: none !important;
 }
 #segGlassSettings > [data-lg-segment] {
   z-index: 4 !important;
-}
-html[data-theme="dark"] #segGlassSettings:not([data-lg-lifted]) > [data-lg-pill] {
-  background: rgba(0, 0, 0, 0.52) !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.12), 0 1px 3px rgba(0, 0, 0, 0.35) !important;
-}
-html[data-theme="light"] #segGlassSettings:not([data-lg-lifted]) > [data-lg-pill] {
-  background: rgba(255, 255, 255, 0.78) !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08) !important;
-}
-html #segGlassSettings[data-lg-lifted] > [data-lg-pill] {
-  background: transparent !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-  box-shadow: none !important;
 }

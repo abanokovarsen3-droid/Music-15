@@ -1,5 +1,5 @@
 /* MUSICA v16.14 Service Worker (instant Stale-While-Revalidate shell + offline cache) */
-const CACHE_NAME = 'musica-v16.14-shell-v1';
+const CACHE_NAME = 'musica-v16.14-shell-v3';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
