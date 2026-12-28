@@ -1,57 +1,48 @@
 :root {
+    /* UiUi SystemColors.cpp + Apple Music accent */
     --accent: #fa2d48;
+    --system-red: #ff383c;
     --bg: #000000;
+    --surface-secondary: #1c1c1e;
+    --surface-tertiary: #2c2c2e;
     --fg: #ffffff;
-    --muted: rgba(235,235,245,0.62);
-    --card-bg: rgba(28,28,32,0.52);
+    --muted: rgba(235,235,245,0.60);
+    --card-bg: rgba(28,28,30,0.56);
     --card-border: rgba(255,255,255,0.08);
-    --sep: rgba(255,255,255,0.14);
-    --border: rgba(255,255,255,0.14);
+    --sep: rgba(84,84,88,0.50);
+    --opaque-sep: #2a2a2c;
+    --border: rgba(84,84,88,0.50);
     --chip: rgba(255,255,255,0.08);
     --pl-glow: rgba(250,45,72,0.38);
+    --uiui-edge-transition: 200ms ease;
   }
   html[data-theme="dark"] {
     color-scheme: dark;
   }
   html[data-theme="light"] {
     color-scheme: light;
-    --bg: #f4f4f7;
-    --fg: #111113;
-    --muted: rgba(60,60,67,0.62);
-    --card-bg: rgba(255,255,255,0.68);
+    --system-red: #e9152d;
+    --bg: #f2f2f7;
+    --surface-secondary: #ffffff;
+    --surface-tertiary: #f2f2f7;
+    --fg: #000000;
+    --muted: rgba(60,60,67,0.60);
+    --card-bg: rgba(255,255,255,0.72);
     --card-border: rgba(0,0,0,0.06);
-    --sep: rgba(0,0,0,0.12);
-    --border: rgba(0,0,0,0.12);
+    --sep: rgba(60,60,67,0.12);
+    --opaque-sep: #e7e7e8;
+    --border: rgba(60,60,67,0.12);
     --chip: rgba(0,0,0,0.06);
     --pl-glow: rgba(250,45,72,0.28);
   }
-  html[data-bg="cards"] .bg-cards { display: grid; }
-  .bg-cards {
-    display: none;
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    padding: 96px 16px 120px;
-    grid-template-columns: 1fr 1fr;
-    gap: 14px;
-    align-content: start;
-    pointer-events: none;
-  }
-  .bg-card {
-    height: 150px;
-    border-radius: 26px;
-    padding: 18px;
-    color: #fff;
-    font-weight: 700;
-    font-size: 20px;
-    display: flex;
-    align-items: flex-end;
-  }
-  .bg-card.c1 { background: linear-gradient(135deg, #7c3aed, #4f46e5); }
-  .bg-card.c2 { background: linear-gradient(135deg, #0ea5e9, #1d4ed8); }
-  .bg-card.c3 { background: linear-gradient(135deg, #10b981, #047857); grid-column: span 2; height: 180px; }
-  .bg-card.c4 { background: linear-gradient(135deg, #f43f5e, #e11d48); }
-  .bg-card.c5 { background: linear-gradient(135deg, #f59e0b, #ea580c); }
+  
+  
+  
+  
+  
+  
+  
+  
 
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -195,13 +186,7 @@
     justify-content: space-between;
     gap: 12px;
   }
-  .btn-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
+  
   .row-label {
     font-size: 16px;
     font-weight: 500;
@@ -213,21 +198,8 @@
   }
 
   /* Background switcher chips */
-  .bg-chips {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
-  }
-  .bg-chip {
-    height: 32px;
-    border-radius: 999px;
-    border: 0;
-    background: rgba(128,128,136,0.18);
-    color: var(--fg);
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-  }
+  
+  
   .bg-chip.active {
     background: var(--accent);
     color: #fff;
@@ -373,15 +345,7 @@
   }
 
   /* Official Floating Menu Layer — always in layout (visibility toggled) so WebGL paints immediately */
-  .lab-menu-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 120;
-    display: none;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.18s ease;
-  }
+  
   .lab-menu-backdrop.visible {
     display: block;
   }
@@ -389,46 +353,17 @@
     pointer-events: auto;
     opacity: 1;
   }
-  .lab-menu-popup {
-    position: fixed;
-    width: 224px;
-    padding: 0;
-    border-radius: 26px;
-    background: transparent;
-    border: 0;
-    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.28);
-    color: var(--fg);
-    z-index: 121;
-    overflow: hidden;
-    clip-path: inset(0 round 26px);
-    -webkit-clip-path: inset(0 round 26px);
-    transform-origin: top right;
-    transform: translate3d(0, -10px, 0) scale(0.22, 0.18);
-    opacity: 0;
-    transition:
-      transform 460ms cubic-bezier(0.22, 1.24, 0.34, 1),
-      opacity 180ms cubic-bezier(0.32, 0.72, 0, 1);
-  }
+  
   .lab-menu-backdrop.open .lab-menu-popup {
     transform: translate3d(0, 0, 0) scale(1, 1);
     opacity: 1;
   }
-  .lab-menu-popup .lab-menu-item {
-    opacity: 0;
-    transform: translateY(-4px);
-    transition:
-      opacity 220ms ease 50ms,
-      transform 300ms cubic-bezier(0.22, 1.2, 0.36, 1) 40ms;
-  }
+  
   .lab-menu-backdrop.open .lab-menu-popup .lab-menu-item {
     opacity: 1;
     transform: translateY(0);
   }
-  .lab-menu-backdrop .lab-menu-item {
-    opacity: 0;
-    transform: translate3d(0, -6px, 0) scale(0.94);
-    transition: opacity 0.14s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-  }
+  
   .lab-menu-backdrop.open .lab-menu-item {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
@@ -437,41 +372,10 @@
   .lab-menu-backdrop.open .lab-menu-item:nth-child(3) { transition-delay: 54ms; }
   .lab-menu-backdrop.open .lab-menu-item:nth-child(4) { transition-delay: 80ms; }
   .lab-menu-backdrop.open .lab-menu-item:nth-child(5) { transition-delay: 104ms; }
-  .lab-menu-list {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .lab-menu-item {
-    appearance: none;
-    -webkit-appearance: none;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    width: 100%;
-    min-height: 44px;
-    padding: 10px 14px;
-    border-radius: 18px;
-    border: 0;
-    background: transparent;
-    color: var(--fg);
-    font: inherit;
-    font-size: 16px;
-    font-weight: 500;
-    text-align: left;
-    cursor: pointer;
-  }
-  .lab-menu-item:active {
-    background: rgba(128,128,136,0.20);
-  }
-  .lab-menu-check {
-    color: var(--accent);
-    font-weight: 700;
-    font-size: 16px;
-  }
+  
+  
+  
+  
 
   /* Floating Tab Bar at bottom */
   .tabbar-dock {
@@ -575,7 +479,7 @@
     background: transparent;
     color: var(--fg);
     font: inherit;
-    font-size: 10px;
+    font-size: 11px;
     line-height: 1.05;
     font-weight: 500;
     letter-spacing: -0.01em;
@@ -722,87 +626,18 @@
     overflow: hidden !important;
     overscroll-behavior: none !important;
   }
-  .vlist-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 8px;
-  }
-  .vlist-meta {
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-  }
-  .vlist-viewport {
-    position: relative;
-    height: 224px;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    border-radius: 14px;
-    border: 1px solid var(--card-border);
-    background: rgba(0, 0, 0, 0.14);
-    contain: strict;
-  }
-  html[data-theme="light"] .vlist-viewport {
-    background: rgba(255, 255, 255, 0.55);
-  }
-  .vlist-spacer {
-    position: relative;
-    width: 100%;
-  }
-  .vlist-row {
-    position: absolute;
-    left: 0;
-    right: 0;
-    height: 48px;
-    padding: 0 12px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    border-bottom: 1px solid var(--card-border);
-    box-sizing: border-box;
-  }
-  .vlist-art {
-    width: 30px;
-    height: 30px;
-    border-radius: 7px;
-    flex-shrink: 0;
-  }
-  .vlist-text {
-    min-width: 0;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-  }
-  .vlist-title {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--fg);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .vlist-sub {
-    font-size: 11px;
-    color: var(--muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .vlist-dur {
-    font-size: 11px;
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-  }
-  .vlist-actions {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
-    margin-top: 8px;
-  }
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
 
   /* Prevent iOS Safari / WKWebView from rubber-banding page when dragging glass controls */
   [data-lg-switch],
@@ -833,6 +668,7 @@
     background: rgba(14, 14, 18, 0.60);
     border-bottom: 0.5px solid rgba(255, 255, 255, 0.12);
     will-change: opacity;
+    transition: opacity var(--uiui-edge-transition, 200ms ease), background-color var(--uiui-edge-transition, 200ms ease);
   }
   html[data-theme="light"] .ios-edge-blur {
     background: rgba(242, 242, 247, 0.50);
@@ -857,10 +693,6 @@
   }
   .header-row.is-sticky .toolbar-right {
     pointer-events: auto;
-    gap: 8px;
-  }
-
-  .header-row.is-sticky .toolbar-right {
     width: 100%;
     display: flex;
     align-items: center;
@@ -1291,22 +1123,10 @@
     pointer-events: none;
     transition: transform 230ms cubic-bezier(0.34, 0, 0.2, 1);
   }
-  .collapsed-dock.is-open {
-    transform: translate3d(-50%, 0, 0);
-    pointer-events: auto;
-    transition: transform 380ms cubic-bezier(0.20, 1.18, 0.32, 1) 40ms;
-  }
-  .collapsed-dock .col-mini {
-    transform: translate3d(0, 16px, 0) scale(0.90);
-    transition: transform 220ms cubic-bezier(0.34, 0, 0.2, 1);
-  }
-  .collapsed-dock.is-open .col-mini {
-    transform: translate3d(0, 0, 0) scale(1);
-    transition: transform 400ms cubic-bezier(0.20, 1.18, 0.32, 1) 45ms;
-  }
-  .collapsed-dock .col-circle {
-    transition: transform 210ms cubic-bezier(0.34, 0, 0.2, 1);
-  }
+  
+  
+  
+  
   .collapsed-dock #colTabBtn {
     transform: translate3d(0, 20px, 0) scale(0.80);
   }
@@ -1327,51 +1147,17 @@
   .collapsed-dock.is-open #colSearchBtn {
     transition-delay: 85ms, 85ms;
   }
-  .col-circle {
-    position: relative;
-    width: 48px;
-    height: 48px;
-    border-radius: 999px;
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    border: 0;
-    padding: 0;
-    background: transparent;
-    color: var(--fg);
-    -webkit-tap-highlight-color: transparent;
-  }
-  .col-circle > svg {
-    position: relative;
-    z-index: 4;
-    width: 22px;
-    height: 22px;
-    pointer-events: none;
-  }
+  
+  
   .col-circle.is-accent > svg {
     color: var(--accent, #0a84ff);
   }
-  .col-mini {
-    position: relative;
-    flex: 1;
-    min-width: 0;
-    max-width: 210px;
-    height: 48px;
-    border-radius: 999px;
-    cursor: pointer;
-    user-select: none;
-    -webkit-user-select: none;
-    -webkit-tap-highlight-color: transparent;
-  }
+  
   .col-mini .mp-inner {
     padding: 0 10px 0 16px;
     gap: 10px;
   }
-  .col-mini .mp-title {
-    font-size: 14px;
-  }
+  
   .col-mini .mp-play {
     width: 30px;
     height: 30px;
@@ -1783,83 +1569,20 @@
     -webkit-backdrop-filter: blur(14px) saturate(1.4);
     backdrop-filter: blur(14px) saturate(1.4);
   }
-  .ios-sheet-glass-canvas {
-    position: absolute;
-    top: -28px;
-    left: -28px;
-    width: calc(100% + 56px);
-    height: calc(100% + 56px);
-    pointer-events: none;
-    z-index: 1;
-    border-radius: 0;
-  }
+  
   html[data-theme="light"] .ios-sheet.no-webgl-sheet {
     background: rgba(248, 248, 254, 0.70);
     border-color: rgba(255, 255, 255, 0.82);
     box-shadow: 0 16px 42px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.92);
   }
-  .ios-sheet-inner {
-    position: relative;
-    z-index: 4;
-    padding: 9px 16px 26px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    height: 100%;
-    box-sizing: border-box;
-    border-radius: 34px;
-    overflow: hidden;
-  }
-  .ios-sheet-grabber {
-    width: 38px;
-    height: 5px;
-    border-radius: 999px;
-    background: rgba(220, 220, 232, 0.45);
-    margin: 0 auto 2px;
-    flex-shrink: 0;
-  }
-  .ios-sheet-search {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    height: 44px;
-    padding: 0 14px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.08);
-    border: 0.5px solid rgba(255, 255, 255, 0.12);
-    flex-shrink: 0;
-  }
-  html[data-theme="light"] .ios-sheet-search {
-    background: rgba(0, 0, 0, 0.06);
-    border-color: rgba(0, 0, 0, 0.06);
-  }
-  .ios-sheet-search svg {
-    width: 18px;
-    height: 18px;
-    color: var(--muted);
-    flex-shrink: 0;
-  }
-  .ios-sheet-search input {
-    flex: 1;
-    min-width: 0;
-    border: 0;
-    outline: none;
-    background: transparent;
-    color: var(--fg);
-    font: 500 16px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
-  }
-  .ios-sheet-search input::placeholder {
-    color: var(--muted);
-  }
-  .ios-sheet-queue {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    flex: 1;
-    min-height: 0;
-  }
+  
+  
+  
+  
+  
+  
+  
+  
   .sheet-q-row {
     display: flex;
     align-items: center;
@@ -1900,7 +1623,6 @@
     font-size: 13px;
     color: var(--muted);
   }
-
 
   /* Fullscreen Apple Music / MUSICA v13.8 Player Sheet (adapted for v14) */
   .player-backdrop {
@@ -2556,7 +2278,6 @@
     color: rgba(235,235,245,0.34);
   }
 
-
   /* Home rich layout when tracks are added (exact match to user screenshot) */
   .home-chips-row {
     display: flex;
@@ -2848,7 +2569,6 @@
     width: 20px;
     height: 20px;
   }
-
 
   /* Exact Lab Collapsible Inline Dock (48x48 + 14 + 210x48 + 14 + 48x48 = 334x48) */
   .collapsed-dock {
@@ -3581,7 +3301,6 @@
   .fav-btn.is-fav { color: var(--m-accent); }
   .fav-btn svg { width: 18px; height: 18px; }
 
-
   /* Clean unscaled 1:1 WebGL2 overrides for Search Pill + Cancel Orb */
   .lg-search-box {
     position: relative;
@@ -3936,87 +3655,21 @@
   }
 
   /* Frosted Liquid Glass look for modal controls (0ms response, zero WebGL2 red bleed) */
-  .fast-seg {
-    background: rgba(255,255,255,0.08) !important;
-    border: 0.5px solid rgba(255,255,255,0.16) !important;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.12) !important;
-    backdrop-filter: blur(12px) saturate(150%);
-    -webkit-backdrop-filter: blur(12px) saturate(150%);
-  }
-  html[data-theme="light"] .fast-seg {
-    background: rgba(0,0,0,0.06) !important;
-    border: 0.5px solid rgba(0,0,0,0.08) !important;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.7) !important;
-  }
-  .fast-seg-thumb {
-    background: rgba(255,255,255,0.22) !important;
-    border: 0.5px solid rgba(255,255,255,0.24) !important;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.28) !important;
-  }
-  html[data-theme="light"] .fast-seg-thumb {
-    background: rgba(255,255,255,0.92) !important;
-    border: 0.5px solid rgba(0,0,0,0.06) !important;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.10) !important;
-  }
+  
+  
+  
+  
 
   /* Pure 120 FPS GPU-composited iOS 26 Segmented Control (zero WebGL2 bleed/lag) */
-  .fast-seg {
-    position: relative;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    align-items: stretch;
-    width: 100%;
-    height: 44px;
-    padding: 3px;
-    border-radius: 999px;
-    background: #1c1c1e;
-    border: 0.5px solid rgba(255,255,255,0.08);
-    box-sizing: border-box;
-    touch-action: manipulation;
-  }
-  html[data-theme="light"] .fast-seg {
-    background: #e5e5ea;
-    border: 0.5px solid rgba(0,0,0,0.05);
-  }
-  .fast-seg-thumb {
-    position: absolute;
-    top: 3px;
-    bottom: 3px;
-    left: 3px;
-    width: calc((100% - 6px) / 3);
-    border-radius: 999px;
-    background: #3a3a3c;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.32);
-    transform: translate3d(0, 0, 0);
-    transition: transform 220ms cubic-bezier(0.22, 1.08, 0.36, 1);
-    pointer-events: none;
-  }
-  html[data-theme="light"] .fast-seg-thumb {
-    background: #ffffff;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
-  }
-  .fast-seg-btn {
-    position: relative;
-    z-index: 2;
-    appearance: none;
-    -webkit-appearance: none;
-    border: 0;
-    background: transparent;
-    color: rgba(255,255,255,0.68);
-    font: 600 14.5px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
-    border-radius: 999px;
-    cursor: pointer;
-    padding: 0;
-    margin: 0;
-    transition: color 140ms ease;
-    -webkit-tap-highlight-color: transparent;
-  }
+  
+  
+  
+  
+  
   .fast-seg-btn.is-selected {
     color: #ffffff;
   }
-  html[data-theme="light"] .fast-seg-btn {
-    color: rgba(0,0,0,0.62);
-  }
+  
   html[data-theme="light"] .fast-seg-btn.is-selected {
     color: #000000;
   }
@@ -4102,10 +3755,7 @@
   background: rgba(14, 14, 18, 0.60);
   border-bottom: 0.5px solid rgba(255, 255, 255, 0.12);
 }
-html[data-theme="light"] .sub-sheet-blur {
-  background: rgba(242, 242, 247, 0.50);
-  border-bottom-color: rgba(0, 0, 0, 0.09);
-}
+
 .sub-sheet-head {
   position: absolute !important;
   top: 0;
@@ -4251,7 +3901,7 @@ html[data-theme="light"] .sub-sheet-blur {
   border-radius: 999px;
   background: var(--m-accent, #fa2d48);
   color: #fff;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
   line-height: 14px;
   text-align: center;
@@ -5011,10 +4661,6 @@ html[data-theme="light"] .ios-appear-auto {
   right: 16px !important;
 }
 
-
-
-
-
 /* Inside an open playlist: single unified glass capsule [ + | ••• ] pinned right:16px */
 #navHeader.in-open-playlist[data-hdr="libSub"] #libSubFilterBtn,
 #navHeader.in-open-playlist[data-hdr="libSub"] .lg-sep-add {
@@ -5037,12 +4683,10 @@ html[data-theme="light"] .ios-appear-auto {
   right: 16px !important;
 }
 
-
 /* Frosted modals & popovers stay calm on press (no glow on the card itself) */
 .pl-modal-card, .lg-pop-menu {
   transition: transform 0.24s cubic-bezier(0.22, 1.15, 0.36, 1);
 }
-
 
 /* === Lock page scroll while dragging/holding floating glass buttons === */
 #morphLeftBack,
@@ -5064,7 +4708,6 @@ html[data-lg-held] body {
   overflow: hidden !important;
   overscroll-behavior: none !important;
 }
-
 
 /* === Final 4 Polish: Active Filter Dot, Picker Search === */
 #libSubFilterBtn.is-filtered {
@@ -5862,7 +5505,6 @@ html[data-theme="light"] .lg-pop-item:active {
   min-width: 0;
 }
 
-
 /* === Smooth Header Orb Visibility Transition (keeps full WebGL stretch & glow) === */
 #navHeader .m-orb,
 #navHeader .m-pill {
@@ -5872,7 +5514,6 @@ html[data-theme="light"] .lg-pop-item:active {
     opacity 160ms ease,
     visibility 160ms ease;
 }
-
 
 /* === Features: Queue Drag-and-Drop & Subtle Audio Visualizer === */
 .q-drag-handle {
@@ -5897,8 +5538,6 @@ html[data-theme="light"] .lg-pop-item:active {
 .q-item.is-drag-over {
   box-shadow: inset 0 2px 0 var(--m-accent, #fa2d48);
 }
-
-
 
 /* === Add Music Sheet (native Liquid Glass design matching Settings) === */
 .add-music-backdrop {
@@ -6122,7 +5761,6 @@ html[data-theme="light"] .add-music-sep {
   font-weight: 500;
 }
 
-
 /* === Max-Speed Containment: isolate row/card reflows === */
 .lib-card,
 .q-item,
@@ -6219,7 +5857,6 @@ html[data-theme="light"] .settings-row-select:active {
   pointer-events: none;
   flex-shrink: 0;
 }
-
 
 /* === iOS Safari Native App Cleanup (no zoom, no selection handles/loupe, no callout) === */
 html {
@@ -6528,4 +6165,277 @@ html[data-theme="light"] #segGlassSettings:not([data-lg-lifted]) > [data-lg-pill
   display: none !important;
   visibility: hidden !important;
   pointer-events: none !important;
+}
+
+/* === MUSICA v16.15: Real Floating Toast Capsule (fixes no-op stub) === */
+#toast.musica-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 16px) + 146px);
+  transform: translate3d(-50%, 14px, 0) scale(0.96);
+  z-index: 9999;
+  max-width: min(88vw, 360px);
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+  background: rgba(28, 28, 30, 0.82);
+  border: 0.5px solid rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.32);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms ease, transform 280ms cubic-bezier(0.22, 1.25, 0.36, 1);
+  will-change: opacity, transform;
+}
+html[data-theme="light"] #toast.musica-toast {
+  color: #000000;
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(60, 60, 67, 0.14);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.12);
+}
+#toast.musica-toast.is-visible {
+  opacity: 1;
+  transform: translate3d(-50%, 0, 0) scale(1);
+}
+
+/* === MUSICA v16.17: UiUi ControlColors + ui-ux-pro-max A11y + ActionScrubbing === */
+:root {
+  --disabled-alpha: 0.35;
+  --disabled-fg: rgba(235, 235, 245, 0.35);
+  --control-fg: rgba(235, 235, 245, 0.30);
+}
+html[data-theme="light"] {
+  --disabled-alpha: 0.45;
+  --disabled-fg: rgba(60, 60, 67, 0.45);
+  --control-fg: #ffffff;
+}
+
+button:disabled,
+button[aria-disabled="true"],
+.is-disabled {
+  opacity: var(--disabled-alpha) !important;
+  pointer-events: none;
+}
+
+/* Visible keyboard focus ring (ui-ux-pro-max liquid-glass checklist) */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ActionScrubbingHandoff highlight inside track context menu */
+.ctx-item.is-scrub-active {
+  background: rgba(255, 255, 255, 0.14);
+  transform: scale(0.985);
+}
+html[data-theme="light"] .ctx-item.is-scrub-active {
+  background: rgba(0, 0, 0, 0.08);
+}
+
+/* Reduced Transparency fallback (opaque surfaces per Apple HIG / ui-ux-pro-max) */
+@media (prefers-reduced-transparency: reduce) {
+  .ios-edge-blur,
+  #toast.musica-toast,
+  .sub-sheet,
+  .settings-sheet,
+  .add-music-sheet,
+  .pl-modal-card,
+  .ctx-menu,
+  .lib-popover {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: var(--surface-secondary, #1c1c1e) !important;
+    border-color: var(--opaque-sep, #2a2a2c) !important;
+  }
+  html[data-theme="light"] .ios-edge-blur,
+  html[data-theme="light"] #toast.musica-toast,
+  html[data-theme="light"] .sub-sheet,
+  html[data-theme="light"] .settings-sheet,
+  html[data-theme="light"] .add-music-sheet,
+  html[data-theme="light"] .pl-modal-card,
+  html[data-theme="light"] .ctx-menu,
+  html[data-theme="light"] .lib-popover {
+    background: #ffffff !important;
+    border-color: #e7e7e8 !important;
+  }
+}
+
+/* Reduced Motion reinforcement */
+@media (prefers-reduced-motion: reduce) {
+  .ios-edge-blur,
+  #toast.musica-toast,
+  #navHeader .lg-orb,
+  #navHeader .lg-group {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* === MUSICA v16.19: Full UiUi Interaction Pack === */
+
+/* 1. FlexInteraction: GPU-composited rubber-band target */
+.uiui-flex-active {
+  will-change: transform;
+  transition: none !important;
+}
+
+/* 2. TargetedPreview + ContextMenuFlocker launch animation */
+.ctx-preview.is-targeted-enter {
+  will-change: transform, opacity;
+  transition: transform 320ms cubic-bezier(0.22, 1.18, 0.36, 1), opacity 200ms ease, box-shadow 280ms ease;
+}
+
+/* 3. LiquidMorphAnimation: popover anchors dynamically to trigger button */
+.lib-popover {
+  transform-origin: var(--morph-origin, 100% 0%);
+  transition: transform 260ms cubic-bezier(0.22, 1.18, 0.36, 1), opacity 180ms ease;
+}
+
+/* 4. HomeGrabber: reactive sheet handle pill */
+.sheet-grabber,
+.sub-sheet-grabber,
+.ps-grabber,
+.add-music-grabber {
+  transition: width 180ms ease, height 180ms ease, background-color 180ms ease, opacity 180ms ease;
+}
+.is-dragging .sheet-grabber,
+.is-dragging .sub-sheet-grabber,
+.is-dragging .ps-grabber,
+.is-dragging .add-music-grabber,
+.sheet-grabber:active,
+.sub-sheet-grabber:active,
+.ps-grabber:active {
+  opacity: 0.95 !important;
+  transform: scaleX(1.18);
+  background-color: rgba(255, 255, 255, 0.72) !important;
+}
+html[data-theme="light"] .is-dragging .sheet-grabber,
+html[data-theme="light"] .is-dragging .sub-sheet-grabber,
+html[data-theme="light"] .is-dragging .ps-grabber,
+html[data-theme="light"] .is-dragging .add-music-grabber,
+html[data-theme="light"] .sheet-grabber:active,
+html[data-theme="light"] .sub-sheet-grabber:active,
+html[data-theme="light"] .ps-grabber:active {
+  background-color: rgba(0, 0, 0, 0.45) !important;
+}
+
+/* 5. PointerInteraction: refined hover / magnetic feel for iPad trackpad & Mac */
+@media (hover: hover) and (pointer: fine) {
+  .track-row,
+  .pl-folder-card,
+  .lg-orb,
+  .ps-btn,
+  .ps-play,
+  .ctx-item,
+  .settings-row {
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease, box-shadow 180ms ease;
+  }
+  .track-row:hover {
+    background: rgba(255, 255, 255, 0.06);
+  }
+  html[data-theme="light"] .track-row:hover {
+    background: rgba(0, 0, 0, 0.045);
+  }
+  .pl-folder-card:hover {
+    transform: translateY(-2px) scale(1.015);
+  }
+  .lg-orb:hover,
+  .ps-btn:hover {
+    transform: scale(1.04);
+  }
+  .ps-play:hover {
+    transform: scale(1.06);
+  }
+  .ctx-item:hover {
+    background: rgba(255, 255, 255, 0.10);
+  }
+  html[data-theme="light"] .ctx-item:hover {
+    background: rgba(0, 0, 0, 0.06);
+  }
+}
+
+/* Reduced motion safety */
+@media (prefers-reduced-motion: reduce) {
+  .ctx-preview.is-targeted-enter,
+  .lib-popover,
+  .pl-folder-card,
+  .lg-orb,
+  .ps-btn,
+  .ps-play {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* === MUSICA v16.20: ui-ux-pro-max overscroll containment + liquid-glass cut.ts clipping === */
+.sub-sheet-body,
+.settings-body,
+.pl-picker-list,
+.queue-list,
+.lyr-body,
+.add-music-body,
+.lib-sub,
+.search-sub {
+  overscroll-behavior: contain;
+}
+
+.ctx-menu {
+  overflow: clip;
+  clip-path: inset(0 round 22px);
+}
+.lib-popover {
+  overflow: clip;
+  clip-path: inset(0 round 16px);
+}
+
+/* === MUSICA v16.24: Sub-sheet header buttons match native #morphLeftBack WebGL2 orbs === */
+.sub-sheet-head {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 24 !important;
+  pointer-events: none;
+}
+.sub-sheet-blur {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  height: 70px !important;
+  z-index: 12 !important;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(16px) saturate(1.25) brightness(1.03);
+  backdrop-filter: blur(16px) saturate(1.25) brightness(1.03);
+  background: rgba(14, 14, 18, 0.60);
+  border-bottom: 0.5px solid rgba(255, 255, 255, 0.12);
+  will-change: opacity;
+  transition: opacity var(--uiui-edge-transition, 200ms ease), background-color var(--uiui-edge-transition, 200ms ease);
+}
+html[data-theme="light"] .sub-sheet-blur {
+  background: rgba(242, 242, 247, 0.50);
+  border-bottom-color: rgba(0, 0, 0, 0.09);
+}
+.sub-sheet-head .ss-pill-btn,
+.add-music-done,
+.settings-close {
+  position: relative;
+  height: 48px;
+  min-width: 48px;
+  overflow: visible !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  pointer-events: auto;
+}
+.sub-sheet-head .ss-pill-btn > *:not([data-lg-layer]),
+.add-music-done > *:not([data-lg-layer]),
+.settings-close > *:not([data-lg-layer]) {
+  position: relative;
+  z-index: 4;
+  pointer-events: none;
 }

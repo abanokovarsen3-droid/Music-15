@@ -427,11 +427,124 @@
 
 
   /* Liquid Glass Engine Setup */
-  var api = window.LiquidGlassHQ;
-  if (!api) return;
-  var engine = api.theEngine();
-  function ensureToastGlass() {}
-  function toast() {}
+  var api = window.LiquidGlassHQ || null;
+  if (!api) {
+    console.warn('[MUSICA] LiquidGlassHQ unavailable — running in CSS fallback mode.');
+    document.documentElement.classList.add('lg-fallback-mode');
+    api = {
+      theEngine: function () { return { invalidate: function () {}, wake: function () {} }; },
+      glass: function () { return { remove: function () {} }; },
+      setGlassBackdrop: function () {},
+      glassDrawn: function () {}
+    };
+  }
+  var engine = (typeof api.theEngine === 'function') ? api.theEngine() : { invalidate: function () {}, wake: function () {} };
+  var _toastGlassMounted = false;
+  function ensureToastGlass() {
+    if (_toastGlassMounted) return;
+    var el = document.getElementById('toast');
+    if (!el || !api || typeof api.glass !== 'function') return;
+    _toastGlassMounted = true;
+    try {
+      var g = api.glass(el, { radius: 'capsule', material: currentGlassMaterial(), appearance: currentTheme(), interactive: false });
+      glassHandles.push({ el: el, handle: g, radius: 'capsule' });
+    } catch (e) { console.warn('[MUSICA] toast glass init failed:', e); }
+  }
+  function cleanupDetachedGlass() {
+    for (var i = glassHandles.length - 1; i >= 0; i--) {
+      var item = glassHandles[i];
+      if (item && item.el && !item.el.isConnected) {
+        try { if (item.handle && typeof item.handle.remove === 'function') item.handle.remove(); } catch (e) {}
+        glassHandles.splice(i, 1);
+      }
+    }
+  }
+  // === UiUi Spring.cpp analytical solver + 60/120Hz RAF driver ===
+  window.UiUiSpring = {
+    fromResponse: function (response, dampingRatio) {
+      var r = Math.max(0.05, Number(response) || 0.34);
+      var z = Math.max(0.05, Number(dampingRatio) || 0.86);
+      var w0 = (2 * Math.PI) / r;
+      return { stiffness: w0 * w0, damping: 2 * z * w0, mass: 1, response: r, dampingRatio: z };
+    },
+    step: function (value, velocity, target, dt, spring) {
+      var s = spring || this.fromResponse(0.34, 0.86);
+      var totalDt = Math.min(0.05, Math.max(0.001, dt));
+      var substeps = Math.max(1, Math.ceil(totalDt / 0.008));
+      var h = totalDt / substeps;
+      var x = value, v = velocity;
+      for (var i = 0; i < substeps; i++) {
+        var force = -s.stiffness * (x - target);
+        var drag = -s.damping * v;
+        var acc = (force + drag) / s.mass;
+        v += acc * h;
+        x += v * h;
+      }
+      var settled = Math.abs(x - target) < 0.4 && Math.abs(v) < 6;
+      return { value: settled ? target : x, velocity: settled ? 0 : v, settled: settled };
+    },
+    animate: function (opts) {
+      var self = this;
+      var x = Number(opts.from) || 0;
+      var to = Number(opts.to) || 0;
+      var v = Number(opts.velocity) || 0;
+      // ui-ux-pro-max: respect prefers-reduced-motion
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        if (opts.onUpdate) opts.onUpdate(to, 0);
+        if (opts.onDone) opts.onDone();
+        return function () {};
+      }
+      var spring = opts.spring || self.fromResponse(0.34, 0.86);
+      var last = performance.now();
+      var cancelled = false;
+      var rafId = 0;
+      function tick(now) {
+        if (cancelled) return;
+        var dt = (now - last) / 1000;
+        last = now;
+        var res = self.step(x, v, to, dt, spring);
+        x = res.value;
+        v = res.velocity;
+        if (opts.onUpdate) opts.onUpdate(x, v);
+        try { if (api && typeof api.animateGlass === 'function') api.animateGlass(); } catch (e) {}
+        if (res.settled) {
+          if (opts.onDone) opts.onDone();
+          return;
+        }
+        rafId = requestAnimationFrame(tick);
+      }
+      rafId = requestAnimationFrame(tick);
+      return function cancel() {
+        cancelled = true;
+        if (rafId) cancelAnimationFrame(rafId);
+      };
+    }
+  };
+
+  var _toastTimer = null;
+  function toast(msg, ms) {
+    if (msg === undefined || msg === null) return;
+    var text = String(msg).trim();
+    if (!text) return;
+    var el = document.getElementById('toast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'toast';
+      el.className = 'musica-toast';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      document.body.appendChild(el);
+    } else if (!el.classList.contains('musica-toast')) {
+      el.classList.add('musica-toast');
+    }
+    el.textContent = text;
+    void el.offsetWidth;
+    el.classList.add('is-visible');
+    if (_toastTimer) clearTimeout(_toastTimer);
+    _toastTimer = setTimeout(function () {
+      el.classList.remove('is-visible');
+    }, Math.max(1200, Number(ms) || 2300));
+  }
 
   function currentTheme() {
     return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
@@ -444,7 +557,7 @@
     return (p === 'headerFrost' || p === 'regular') ? p : 'headerFrost';
   }
   var glassHandles = [];
-  var _headerOrbIds = { morphLeftBack: 1, morphRightMain: 1, morphRightMore: 1 };
+  var _headerOrbIds = { morphLeftBack: 1, morphRightMain: 1, morphRightMore: 1, taCloseBtn: 1, qCloseBtn: 1, edCancelBtn: 1, edSaveBtn: 1, eqCloseBtn: 1, lyrTimingBtn: 1, lyrCloseBtn: 1, addMusicDoneBtn: 1, settingsCloseBtn: 1 };
   function mount(el) {
     if (!el) return null;
     var isHdr = !!(el.id && _headerOrbIds[el.id]);
@@ -1192,8 +1305,13 @@
       _mountedSubGlass.add(btn);
       try { mount(btn); } catch (e) {}
     });
-    try { if (engine && engine.invalidate) engine.invalidate(); } catch (e) {}
-    try { if (engine && engine.wake) engine.wake(); } catch (e) {}
+    try {
+      if (typeof wakeGlassFor === 'function') wakeGlassFor(sheet);
+      else {
+        if (engine && engine.invalidate) engine.invalidate();
+        if (engine && engine.wake) engine.wake();
+      }
+    } catch (e) {}
   }
 
   // Reparent fullscreen player & sub-sheets directly to <body>
@@ -1258,6 +1376,11 @@
     if (sheet) {
       sheet.classList.add('open');
       requestAnimationFrame(function () { ensureSubSheetGlass(sheet); });
+      setTimeout(function () {
+        if (sheet.classList.contains('open') && typeof wakeGlassFor === 'function') {
+          try { wakeGlassFor(sheet); } catch (e) {}
+        }
+      }, 340);
     }
   }
 
@@ -1536,8 +1659,11 @@
   // Universal smooth finger-tracking swipe-down-to-close for ALL sheets (touch + velocity aware)
   function attachSheetSwipe(sheet, closeFn, backdropEl) {
     if (!sheet) return;
-    var startY = 0, startX = 0, lastY = 0, lastT = 0, dy = 0, active = false, decided = false, isVert = false;
+    var startY = 0, startX = 0, lastY = 0, lastT = 0, dy = 0, velY = 0;
+    var active = false, decided = false, isVert = false, cancelSpring = null;
+    var sheetSpring = window.UiUiSpring.fromResponse(0.32, 0.86);
     sheet.addEventListener('touchstart', function (e) {
+      if (cancelSpring) { cancelSpring(); cancelSpring = null; }
       if (!sheet.classList.contains('open')) return;
       if (e.touches.length !== 1) return;
       var tgt = e.target;
@@ -1545,14 +1671,16 @@
       if (sheet.scrollTop > 2) return;
       startY = lastY = e.touches[0].clientY;
       startX = e.touches[0].clientX;
-      lastT = Date.now();
+      lastT = performance.now();
       dy = 0;
+      velY = 0;
       active = true;
       decided = false;
       isVert = false;
     }, { passive: true });
     sheet.addEventListener('touchmove', function (e) {
       if (!active || e.touches.length !== 1) return;
+      var now = performance.now();
       var y = e.touches[0].clientY;
       var x = e.touches[0].clientX;
       var rawY = y - startY;
@@ -1565,10 +1693,14 @@
         sheet.classList.add('is-dragging');
         if (backdropEl) backdropEl.style.transition = 'none';
       }
+      var dtSec = Math.max(0.004, (now - lastT) / 1000);
+      var instV = (y - lastY) / dtSec; // px/s
+      velY = velY * 0.35 + instV * 0.65;
       if (rawY > 0) {
         dy = rawY;
         if (e.cancelable) e.preventDefault();
       } else {
+        // UiUi rubber-band resistance above top edge
         dy = rawY * 0.16;
       }
       sheet.style.transform = 'translate3d(-50%, ' + dy.toFixed(1) + 'px, 0)';
@@ -1577,22 +1709,47 @@
         backdropEl.style.opacity = String((1 - prog * 0.85).toFixed(3));
       }
       lastY = y;
-      lastT = Date.now();
+      lastT = now;
     }, { passive: false });
     function finish() {
       if (!active) return;
       active = false;
       if (!decided || !isVert) return;
-      var dt = Math.max(16, Date.now() - lastT);
-      var vy = (lastY - startY) / Math.max(dt, 40);
-      sheet.classList.remove('is-dragging');
-      sheet.style.transform = '';
-      if (backdropEl) {
-        backdropEl.style.transition = '';
-        backdropEl.style.opacity = '';
-      }
-      if (dy > 90 || vy > 0.55) {
+      var curY = dy;
+      var staleMs = performance.now() - lastT;
+      var vPxSec = staleMs > 90 ? 0 : Math.max(-2400, Math.min(3200, velY));
+      var shouldClose = curY > 96 || (vPxSec > 580 && curY > 28);
+      if (shouldClose) {
+        sheet.classList.remove('is-dragging');
+        sheet.style.transform = '';
+        if (backdropEl) {
+          backdropEl.style.transition = '';
+          backdropEl.style.opacity = '';
+        }
         closeFn();
+      } else {
+        cancelSpring = window.UiUiSpring.animate({
+          from: curY,
+          to: 0,
+          velocity: vPxSec,
+          spring: sheetSpring,
+          onUpdate: function (val) {
+            sheet.style.transform = 'translate3d(-50%, ' + val.toFixed(1) + 'px, 0)';
+            if (backdropEl) {
+              var prog = Math.max(0, Math.min(1, val / 340));
+              backdropEl.style.opacity = String((1 - prog * 0.85).toFixed(3));
+            }
+          },
+          onDone: function () {
+            cancelSpring = null;
+            sheet.classList.remove('is-dragging');
+            sheet.style.transform = '';
+            if (backdropEl) {
+              backdropEl.style.transition = '';
+              backdropEl.style.opacity = '';
+            }
+          }
+        });
       }
     }
     sheet.addEventListener('touchend', finish, { passive: true });
@@ -4025,29 +4182,35 @@
     }
   }, true);
 
-  /* === Interactive iOS Edge Swipe Back (page tracks finger & springs back or pops!) === */
-  var _esActive = false, _esDragging = false, _esStartX = 0, _esStartY = 0, _esStartT = 0, _esTarget = null, _esDx = 0;
+  /* === Interactive iOS Edge Swipe Back (UiUiSpring velocity-aware pop / snap-back) === */
+  var _esActive = false, _esDragging = false, _esStartX = 0, _esStartY = 0, _esLastX = 0, _esLastT = 0, _esVelX = 0, _esTarget = null, _esDx = 0, _esCancelSpring = null;
+  var _esSpring = window.UiUiSpring.fromResponse(0.30, 0.88);
   function _getSwipeTarget() {
     if (activeTab === 'library' && activeLibSection) return document.getElementById('libSub');
     if (activeTab === 'search' && activeSearchSub) return document.getElementById('searchSub');
     return null;
   }
   document.addEventListener('touchstart', function (e) {
-    _esActive = false; _esDragging = false; _esTarget = null; _esDx = 0;
+    if (_esCancelSpring) { _esCancelSpring(); _esCancelSpring = null; }
+    _esActive = false; _esDragging = false; _esTarget = null; _esDx = 0; _esVelX = 0;
     if (!e.touches || e.touches.length !== 1) return;
+    var et = e.target;
+    if (et && et.closest && et.closest('input, textarea, select, [role="slider"], .ps-seek, .lg-slider, .ctx-menu')) return;
     var tx = e.touches[0].clientX;
     var tgt = _getSwipeTarget();
     if (tgt && tx <= 40) {
       _esActive = true;
-      _esStartX = tx;
+      _esStartX = _esLastX = tx;
       _esStartY = e.touches[0].clientY;
-      _esStartT = Date.now();
+      _esLastT = performance.now();
       _esTarget = tgt;
     }
   }, { passive: true, capture: true });
   document.addEventListener('touchmove', function (e) {
     if (!_esActive || !_esTarget || !e.touches || !e.touches.length) return;
-    var dx = e.touches[0].clientX - _esStartX;
+    var now = performance.now();
+    var tx = e.touches[0].clientX;
+    var dx = tx - _esStartX;
     var dy = e.touches[0].clientY - _esStartY;
     if (!_esDragging) {
       if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) {
@@ -4062,8 +4225,13 @@
     }
     if (_esDragging) {
       if (e.cancelable) e.preventDefault();
+      var dtSec = Math.max(0.004, (now - _esLastT) / 1000);
+      var instV = (tx - _esLastX) / dtSec; // px/s
+      _esVelX = _esVelX * 0.35 + instV * 0.65;
       _esDx = Math.max(0, dx);
       _esTarget.style.transform = 'translate3d(' + _esDx.toFixed(1) + 'px, 0, 0)';
+      _esLastX = tx;
+      _esLastT = now;
     }
   }, { passive: false, capture: true });
   ['touchend', 'touchcancel'].forEach(function (ev) {
@@ -4071,40 +4239,58 @@
       if (!_esActive || !_esTarget) { _esActive = false; _esDragging = false; return; }
       var tgt = _esTarget;
       var dx = _esDx;
-      var dt = Math.max(1, Date.now() - _esStartT);
-      var vx = dx / dt;
+      var staleMs = performance.now() - _esLastT;
+      var vPxSec = staleMs > 90 ? 0 : Math.max(-1800, Math.min(3400, _esVelX));
       var wasDrag = _esDragging;
-      _esActive = false; _esDragging = false; _esTarget = null; _esDx = 0;
+      _esActive = false; _esDragging = false; _esTarget = null; _esDx = 0; _esVelX = 0;
       if (!wasDrag) return;
 
       var w = window.innerWidth || 390;
-      var shouldPop = (dx > Math.min(110, w * 0.28)) || (vx > 0.45 && dx > 36);
-      tgt.style.transition = 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)';
+      var shouldPop = (dx > Math.min(110, w * 0.28)) || (vPxSec > 480 && dx > 36);
+      tgt.style.transition = 'none';
       if (shouldPop) {
-        tgt.style.transform = 'translate3d(' + w + 'px, 0, 0)';
-        setTimeout(function () {
-          if (navHeader) navHeader.classList.add('hdr-no-anim');
-          var backBtn = document.getElementById('morphLeftBack');
-          if (backBtn) backBtn.click();
-          tgt.style.transition = 'none';
-          tgt.style.transform = '';
-          tgt.style.boxShadow = '';
-          tgt.style.willChange = '';
-          requestAnimationFrame(function () {
+        _esCancelSpring = window.UiUiSpring.animate({
+          from: dx,
+          to: w,
+          velocity: Math.max(vPxSec, 400),
+          spring: _esSpring,
+          onUpdate: function (val) {
+            tgt.style.transform = 'translate3d(' + val.toFixed(1) + 'px, 0, 0)';
+          },
+          onDone: function () {
+            _esCancelSpring = null;
+            if (navHeader) navHeader.classList.add('hdr-no-anim');
+            var backBtn = document.getElementById('morphLeftBack');
+            if (backBtn) backBtn.click();
+            tgt.style.transition = 'none';
+            tgt.style.transform = '';
+            tgt.style.boxShadow = '';
+            tgt.style.willChange = '';
             requestAnimationFrame(function () {
-              if (navHeader) navHeader.classList.remove('hdr-no-anim');
-              tgt.style.transition = '';
+              requestAnimationFrame(function () {
+                if (navHeader) navHeader.classList.remove('hdr-no-anim');
+                tgt.style.transition = '';
+              });
             });
-          });
-        }, 210);
+          }
+        });
       } else {
-        tgt.style.transform = 'translate3d(0, 0, 0)';
-        setTimeout(function () {
-          tgt.style.transition = '';
-          tgt.style.transform = '';
-          tgt.style.boxShadow = '';
-          tgt.style.willChange = '';
-        }, 230);
+        _esCancelSpring = window.UiUiSpring.animate({
+          from: dx,
+          to: 0,
+          velocity: vPxSec,
+          spring: _esSpring,
+          onUpdate: function (val) {
+            tgt.style.transform = 'translate3d(' + val.toFixed(1) + 'px, 0, 0)';
+          },
+          onDone: function () {
+            _esCancelSpring = null;
+            tgt.style.transition = '';
+            tgt.style.transform = '';
+            tgt.style.boxShadow = '';
+            tgt.style.willChange = '';
+          }
+        });
       }
     }, { passive: true, capture: true });
   });
@@ -4127,7 +4313,34 @@
     document.getElementById('ctxFavLabel').textContent = tr.fav ? 'Убрать из избранного' : 'В избранное';
     ensureCtxGlass();
     var _orbOpen = document.getElementById('ctxCloseBtn'); if (_orbOpen) _orbOpen.hidden = false;
-    ctxOverlay.classList.add('open');
+    // UiUi TargetedPreview + ContextMenuFlocker: launch preview card from source row rect
+    var _srcRow = document.querySelector('.track-row[data-tid="' + tid + '"], .track-row[data-id="' + tid + '"], [data-track-id="' + tid + '"]');
+    var _prevCard = ctxOverlay.querySelector('.ctx-preview');
+    if (_srcRow && _prevCard && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+      var _sr = _srcRow.getBoundingClientRect();
+      _prevCard.classList.remove('is-targeted-enter');
+      _prevCard.style.opacity = '0.35';
+      _prevCard.style.transform = 'none';
+      ctxOverlay.classList.add('open');
+      var _pr = _prevCard.getBoundingClientRect();
+      var _dx = (_sr.left + _sr.width / 2) - (_pr.left + _pr.width / 2);
+      var _dy = (_sr.top + _sr.height / 2) - (_pr.top + _pr.height / 2);
+      var _sx = Math.max(0.75, Math.min(1.08, _sr.width / Math.max(1, _pr.width)));
+      var _sy = Math.max(0.65, Math.min(1.08, _sr.height / Math.max(1, _pr.height)));
+      _prevCard.style.transform = 'translate3d(' + _dx.toFixed(1) + 'px, ' + _dy.toFixed(1) + 'px, 0) scale(' + _sx.toFixed(3) + ', ' + _sy.toFixed(3) + ')';
+      void _prevCard.offsetWidth;
+      _prevCard.classList.add('is-targeted-enter');
+      _prevCard.style.opacity = '1';
+      _prevCard.style.transform = 'translate3d(0, 0, 0) scale(1, 1)';
+      setTimeout(function () {
+        _prevCard.classList.remove('is-targeted-enter');
+        _prevCard.style.transform = '';
+        _prevCard.style.opacity = '';
+      }, 360);
+    } else {
+      ctxOverlay.classList.add('open');
+    }
+    if (window.UiUiFeedback) window.UiUiFeedback.impact('medium');
     if (engine && typeof engine.drive === 'function') {
       var _stopCtx = engine.drive(document.getElementById('ctxStack'));
       setTimeout(function () { if (_stopCtx) _stopCtx(); }, 600);
@@ -4166,6 +4379,41 @@
     ctxOverlay.addEventListener('click', function (e) {
       if (e.target === ctxOverlay) closeTrackContextMenu();
     });
+    // UiUi ActionScrubbingHandoff: scrub across context menu rows in one continuous gesture
+    var _scrubActive = false;
+    var _scrubItem = null;
+    function _clearScrub() {
+      if (_scrubItem) {
+        _scrubItem.classList.remove('is-scrub-active');
+        _scrubItem = null;
+      }
+    }
+    ctxOverlay.addEventListener('touchmove', function (e) {
+      if (!ctxOverlay.classList.contains('open') || !e.touches || !e.touches.length) return;
+      var t = e.touches[0];
+      var hit = document.elementFromPoint(t.clientX, t.clientY);
+      var item = hit && hit.closest ? hit.closest('.ctx-item') : null;
+      if (item !== _scrubItem) {
+        _clearScrub();
+        if (item) {
+          _scrubActive = true;
+          _scrubItem = item;
+          item.classList.add('is-scrub-active');
+          if (window.UiUiFeedback) window.UiUiFeedback.selection();
+        }
+      }
+    }, { passive: true });
+    ctxOverlay.addEventListener('touchend', function () {
+      if (_scrubActive && _scrubItem) {
+        var target = _scrubItem;
+        _clearScrub();
+        _scrubActive = false;
+        target.click();
+      } else {
+        _clearScrub();
+        _scrubActive = false;
+      }
+    }, { passive: true });
   }
   var ctxCloseBtn = document.getElementById('ctxCloseBtn');
   if (ctxCloseBtn) ctxCloseBtn.addEventListener('click', closeTrackContextMenu);
@@ -4297,4 +4545,133 @@
   } else {
     setTimeout(runIdleWarm, 180);
   }
+
+  /* === MUSICA v16.19: UiUi Runtime Interaction Pack === */
+
+  // 1. Unified UiUiFeedback (Impact / Selection / Notification)
+  window.UiUiFeedback = {
+    _vib: function (pattern) {
+      try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) {}
+    },
+    impact: function (style) {
+      var p = style === 'heavy' ? 14 : (style === 'medium' ? 10 : 6);
+      this._vib(p);
+    },
+    selection: function () {
+      this._vib(5);
+    },
+    notification: function (type) {
+      if (type === 'error') this._vib([12, 40, 18]);
+      else if (type === 'warning') this._vib([10, 35, 10]);
+      else this._vib([8, 28, 12]);
+    }
+  };
+
+  // 2. FlexInteraction: rubber-band directional press/drag squash & stretch
+  (function initUiUiFlex() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var FLEX_SEL = '.lg-orb, .pl-folder-card, .ps-btn, .ps-play, .mini-player';
+    var active = null;
+    function clampRubber(v, max) {
+      var s = v < 0 ? -1 : 1;
+      var a = Math.abs(v);
+      return s * (1 - 1 / (a / max + 1)) * max;
+    }
+    document.addEventListener('pointerdown', function (e) {
+      if (e.button && e.button !== 0) return;
+      var el = e.target && e.target.closest ? e.target.closest(FLEX_SEL) : null;
+      if (!el) return;
+      if (active && active.cancel) active.cancel();
+      active = {
+        el: el,
+        sx: e.clientX,
+        sy: e.clientY,
+        tx: 0,
+        ty: 0,
+        cancel: null
+      };
+      el.classList.add('uiui-flex-active');
+      el.style.transform = 'scale(0.965)';
+    }, { passive: true });
+    document.addEventListener('pointermove', function (e) {
+      if (!active) return;
+      var dx = clampRubber(e.clientX - active.sx, 14);
+      var dy = clampRubber(e.clientY - active.sy, 14);
+      active.tx = dx;
+      active.ty = dy;
+      var mag = Math.min(1, Math.hypot(dx, dy) / 14);
+      var sx = 0.965 + mag * 0.045 * (Math.abs(dx) / (Math.abs(dx) + Math.abs(dy) + 0.001));
+      var sy = 0.965 + mag * 0.045 * (Math.abs(dy) / (Math.abs(dx) + Math.abs(dy) + 0.001));
+      active.el.style.transform = 'translate3d(' + (dx * 0.55).toFixed(1) + 'px, ' + (dy * 0.55).toFixed(1) + 'px, 0) scale(' + sx.toFixed(3) + ', ' + sy.toFixed(3) + ')';
+    }, { passive: true });
+    function releaseFlex() {
+      if (!active) return;
+      var cur = active;
+      active = null;
+      var startX = cur.tx * 0.55;
+      var startY = cur.ty * 0.55;
+      if (window.UiUiSpring && typeof window.UiUiSpring.animate === 'function') {
+        cur.cancel = window.UiUiSpring.animate({
+          from: 1,
+          to: 0,
+          velocity: 0,
+          spring: window.UiUiSpring.fromResponse(0.28, 0.72),
+          onUpdate: function (p) {
+            var sc = 1 - 0.035 * p;
+            cur.el.style.transform = 'translate3d(' + (startX * p).toFixed(1) + 'px, ' + (startY * p).toFixed(1) + 'px, 0) scale(' + sc.toFixed(3) + ')';
+          },
+          onDone: function () {
+            cur.el.classList.remove('uiui-flex-active');
+            cur.el.style.transform = '';
+          }
+        });
+      } else {
+        cur.el.classList.remove('uiui-flex-active');
+        cur.el.style.transform = '';
+      }
+    }
+    document.addEventListener('pointerup', releaseFlex, { passive: true });
+    document.addEventListener('pointercancel', releaseFlex, { passive: true });
+  })();
+
+  // 3. PassthroughScrollInteraction: forward vertical drag over sticky header into active list
+  (function initPassthroughScroll() {
+    var header = document.querySelector('.header-row.is-sticky');
+    if (!header) return;
+    var active = false, lastY = 0;
+    header.addEventListener('touchstart', function (e) {
+      if (!e.touches || e.touches.length !== 1) return;
+      if (e.target && e.target.closest && e.target.closest('button, a, input, .lg-orb, .lg-group')) return;
+      active = true;
+      lastY = e.touches[0].clientY;
+    }, { passive: true });
+    header.addEventListener('touchmove', function (e) {
+      if (!active || !e.touches || !e.touches.length) return;
+      var y = e.touches[0].clientY;
+      var dy = lastY - y;
+      lastY = y;
+      if (Math.abs(dy) < 0.5) return;
+      var scroller = document.querySelector('.tab-view.active, .lib-sub.open, .search-sub.open');
+      if (scroller && scroller.scrollHeight > scroller.clientHeight) {
+        scroller.scrollTop += dy;
+      } else {
+        window.scrollBy(0, dy);
+      }
+    }, { passive: true });
+    header.addEventListener('touchend', function () { active = false; }, { passive: true });
+    header.addEventListener('touchcancel', function () { active = false; }, { passive: true });
+  })();
+
+  // 4. LiquidMorphAnimation: anchor popover transform-origin to tapped trigger button
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('#morphRightMore, #morphRightMain, [aria-haspopup="menu"]') : null;
+    if (!btn) return;
+    var rect = btn.getBoundingClientRect();
+    var vw = window.innerWidth || 390;
+    var xPct = Math.round(Math.max(10, Math.min(95, ((rect.left + rect.width / 2) / vw) * 100)));
+    document.querySelectorAll('.lib-popover').forEach(function (pop) {
+      pop.style.setProperty('--morph-origin', xPct + '% 0%');
+    });
+  }, true);
+
 })();

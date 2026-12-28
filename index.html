@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="dark">
+<html lang="ru" data-theme="dark" data-lg-sizes="touch">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <link rel="manifest" href="./manifest.json">
-<title>MUSICA v16.14 — Liquid Glass</title>
+<title>MUSICA v16.26 — Liquid Glass</title>
 
 <script>
 (function () {
@@ -42,7 +42,7 @@
 </head>
 <body>
 
-<div class="ios-edge-blur" id="iosEdgeBlur" data-lg-ignore aria-hidden="true"></div>
+<div class="ios-edge-blur" id="iosEdgeBlur" aria-hidden="true"></div>
 <input type="file" id="hiddenAudioPicker" accept="audio/*,.mp3,.m4a,.wav,.flac,.aac,.ogg,.opus" multiple style="display:none">
 
 <!-- Real Liquid Glass top chrome mapped to Home / Library / libSub / Search / searchSub -->
@@ -177,7 +177,7 @@
         <div class="lg-search-pill" id="lgSearchPill">
           <div class="lg-search-inner">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.4"/><path d="M15.6 15.6l4.6 4.6"/></svg>
-            <input type="search" class="lg-search-input" id="searchInput" placeholder="Артисты и песни" autocomplete="off">
+            <input type="search" class="lg-search-input" id="searchInput" inputmode="search" enterkeyhint="search" placeholder="Артисты и песни" autocomplete="off">
           </div>
         </div>
         <button type="button" class="lg-search-cancel" id="lgSearchCancel" aria-label="Отменить поиск">
@@ -254,7 +254,7 @@
 </main>
 
 
-<!-- Fullscreen MUSICA v16.14 Player Sheet (adapted from v13.8 video) -->
+<!-- Fullscreen MUSICA v16.26 Player Sheet (adapted from v13.8 video) -->
 <div class="player-backdrop" id="playerBackdrop"></div>
 <div class="player-sheet has-tint" id="playerSheet" role="dialog" aria-modal="true" aria-label="Плеер">
   <img class="ps-bg-art" id="psBgArt" alt="" />
@@ -569,7 +569,7 @@
   <div class="add-music-grabber"></div>
   <div class="add-music-head">
     <div class="add-music-title">Добавить музыку</div>
-    <button type="button" class="add-music-done" id="addMusicDoneBtn">Готово</button>
+    <button type="button" class="add-music-done" id="addMusicDoneBtn"><span>Готово</span></button>
   </div>
 
   <div class="add-music-label">Файлы с устройства</div>
@@ -857,7 +857,7 @@
     <div class="pl-modal-sub" id="plPickerSub">Выбери треки для плейлиста</div>
     <div class="pl-picker-search-wrap" id="plPickerSearchWrap">
       <svg class="pl-picker-search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.2 4.2"/></svg>
-      <input type="search" class="pl-picker-search" id="plPickerSearch" placeholder="Артисты и песни" autocomplete="off">
+      <input type="search" class="pl-picker-search" id="plPickerSearch" inputmode="search" enterkeyhint="search" placeholder="Артисты и песни" autocomplete="off">
     </div>
     <div class="pl-picker-list" id="plPickerList"></div>
     <div class="pl-modal-actions" style="grid-template-columns:1fr">
